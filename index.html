@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khan Halal Meat & Poultry — দৈনিক হিসাব</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .container { max-width: 720px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 16px; border-radius: 14px; margin-bottom: 14px;
+    }
+    header h1 { margin: 0 0 4px; font-size: 18px; }
+    header p { margin: 0; font-size: 13px; opacity: 0.9; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--primary-dark); }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; background: #fff;
+    }
+    button {
+      border: none; border-radius: 8px; padding: 10px 12px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: left; }
+    th { background: #f9fafb; font-weight: 600; }
+    .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Khan Halal Meat & Poultry Trading</h1>
+      <p>দৈনিক হিসাব, খরচ, ক্যাশ ও বাকির অ্যাপ (অফলাইন)</p>
+    </header>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label>তারিখ</label>
+          <input type="date" id="dateInput" />
+        </div>
+        <div>
+          <label>পূর্বের ক্যাশ / ব্যালেন্স (যেমন: 653)</label>
+          <input type="number" step="0.01" id="prevBalance" value="0" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>[1. বিক্রি ও লাভ]</h2>
+      <div class="grid">
+        <div>
+          <label>আইটেম</label>
+          <select id="itemName">
+            <option>ব্রয়লার মুরগি</option>
+            <option>হার্ড চিকেন</option>
+            <option>কোয়েল</option>
+            <option>সাদা হাঁস</option>
+            <option>China duck</option>
+            <option>Raj duck</option>
+            <option>রাতা মুরগি</option>
+            <option>কবুতর</option>
+            <option>Deshi chicken</option>
+            <option>তিতির</option>
+            <option>Turkey</option>
+            <option>ডিম</option>
+          </select>
+        </div>
+        <div>
+          <label>পরিমাণ / পিস</label>
+          <input type="number" step="0.01" id="itemQty" placeholder="যেমন: 46" />
+        </div>
+        <div>
+          <label>ইউনিট রেট</label>
+          <input type="number" step="0.01" id="itemRate" placeholder="যেমন: 19.78" />
+        </div>
+        <div>
+          <label>লাভ (টাকা)</label>
+          <input type="number" step="0.01" id="itemProfit" placeholder="যেমন: 358" />
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-primary" onclick="addSale()">+ বিক্রি যোগ করুন</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>আইটেম</th><th>পরিমাণ×রেট</th><th>বিক্রি</th><th>লাভ</th><th></th></tr>
+        </thead>
+        <tbody id="salesBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>[2. খরচ]</h2>
+      <div class="grid-3">
+        <div>
+          <label>খরচের ধরন</label>
+          <select id="expType">
+            <option value="নগদ/অন্যান্য">নগদ/অন্যান্য</option>
+            <option value="কার্ড">কার্ড</option>
+            <option value="মেকানিক">মেকানিক</option>
+          </select>
+        </div>
+        <div>
+          <label>বিবরণ</label>
+          <input type="text" id="expNote" placeholder="যেমন: বিল / অন্যান্য" />
+        </div>
+        <div>
+          <label>টাকা</label>
+          <input type="number" step="0.01" id="expAmount" placeholder="যেমন: 275" />
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-primary" onclick="addExpense()">+ খরচ যোগ করুন</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>ধরন</th><th>বিবরণ</th><th>টাকা</th><th></th></tr>
+        </thead>
+        <tbody id="expBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>[3. ক্যাশ, নোট ও বাকি]</h2>
+      <div class="grid">
+        <div>
+          <label>দোকান জমা দিয়েছি</label>
+          <input type="number" step="0.01" id="shopDeposit" value="0" />
+        </div>
+        <div>
+          <label>মৃত্যু / জবাই / বাকি নোট</label>
+          <input type="text" id="notesInput" placeholder="যেমন: 1 কোয়েল মারা গেছে, 40 পিস Hard chicken বাকি" />
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-secondary" onclick="saveDay()">সংরক্ষণ করুন</button>
+        <button class="btn-secondary" onclick="copyReport()">রিপোর্ট কপি (WhatsApp)</button>
+        <button class="btn-secondary" onclick="exportCSV()">CSV ডাউনলোড</button>
+        <button class="btn-danger" onclick="clearDay()">দিন রিসেট</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>সারসংক্ষেপ</h2>
+      <div class="summary">
+        <div class="stat"><div class="k">মোট বিক্রি</div><div class="v" id="sumSales">0.00</div></div>
+        <div class="stat"><div class="k">মোট লাভ</div><div class="v" id="sumProfit">0.00</div></div>
+        <div class="stat"><div class="k">মোট খরচ</div><div class="v" id="sumExpense">0.00</div></div>
+        <div class="stat"><div class="k">নিট বিক্রি (বিক্রি - খরচ)</div><div class="v" id="sumNet">0.00</div></div>
+      </div>
+      <p class="muted" id="reportPreview" style="white-space:pre-line;margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_PREFIX = 'khmp_day_';
+    const dateInput = document.getElementById('dateInput');
+    const todayStr = new Date().toISOString().slice(0, 10);
+    dateInput.value = todayStr;
+
+    let state = { sales: [], expenses: [], prevBalance: 0, shopDeposit: 0, notes: '' };
+
+    function loadDay() {
+      const key = STORAGE_PREFIX + dateInput.value;
+      const saved = localStorage.getItem(key);
+      state = saved ? JSON.parse(saved) : { sales: [], expenses: [], prevBalance: 0, shopDeposit: 0, notes: '' };
+      document.getElementById('prevBalance').value = state.prevBalance || 0;
+      document.getElementById('shopDeposit').value = state.shopDeposit || 0;
+      document.getElementById('notesInput').value = state.notes || '';
+      render();
+    }
+
+    function saveDay() {
+      state.prevBalance = parseFloat(document.getElementById('prevBalance').value) || 0;
+      state.shopDeposit = parseFloat(document.getElementById('shopDeposit').value) || 0;
+      state.notes = document.getElementById('notesInput').value || '';
+      localStorage.setItem(STORAGE_PREFIX + dateInput.value, JSON.stringify(state));
+      render();
+    }
+
+    function addSale() {
+      const name = document.getElementById('itemName').value;
+      const qty = parseFloat(document.getElementById('itemQty').value) || 0;
+      const rate = parseFloat(document.getElementById('itemRate').value) || 0;
+      const profit = parseFloat(document.getElementById('itemProfit').value) || 0;
+      if (!qty || !rate) return alert('পরিমাণ ও রেট দিন');
+      state.sales.push({ name, qty, rate, total: +(qty * rate).toFixed(2), profit });
+      document.getElementById('itemQty').value = '';
+      document.getElementById('itemRate').value = '';
+      document.getElementById('itemProfit').value = '';
+      saveDay();
+    }
+
+    function addExpense() {
+      const type = document.getElementById('expType').value;
+      const note = document.getElementById('expNote').value.trim();
+      const amount = parseFloat(document.getElementById('expAmount').value) || 0;
+      if (!amount) return alert('খরচের টাকা দিন');
+      state.expenses.push({ type, note, amount });
+      document.getElementById('expNote').value = '';
+      document.getElementById('expAmount').value = '';
+      saveDay();
+    }
+
+    function removeSale(i) { state.sales.splice(i, 1); saveDay(); }
+    function removeExp(i) { state.expenses.splice(i, 1); saveDay(); }
+
+    function clearDay() {
+      if (!confirm('এই দিনের হিসাব মুছে ফেলবেন?')) return;
+      localStorage.removeItem(STORAGE_PREFIX + dateInput.value);
+      loadDay();
+    }
+
+    function buildReportText() {
+      const totalSales = state.sales.reduce((s, x) => s + x.total, 0);
+      const totalProfit = state.sales.reduce((s, x) => s + x.profit, 0);
+      const totalExp = state.expenses.reduce((s, x) => s + x.amount, 0);
+      const net = totalSales - totalExp;
+      const lines = [
+        `দৈনিক দোকানের হিসাব — ${dateInput.value}`,
+        `[1. বিক্রি ও লাভ]`,
+        ...state.sales.map(x => `${x.name}: ${x.qty}*${x.rate} = ${x.total.toFixed(2)} (লাভ: ${x.profit.toFixed(2)})`),
+        `মোট বিক্রি: ${totalSales.toFixed(2)} | মোট লাভ: ${totalProfit.toFixed(2)}`,
+        ``,
+        `[2. খরচ ও নিট বিক্রি]`,
+        `মোট খরচ: ${totalExp.toFixed(2)}`,
+        `নিট বিক্রি: ${totalSales.toFixed(2)} - ${totalExp.toFixed(2)} = ${net.toFixed(2)}`,
+        ``,
+        `[3. ক্যাশ ও ব্যালেন্স]`,
+        `পূর্বের ব্যালেন্স: ${(state.prevBalance || 0).toFixed(2)}`,
+        `দোকান জমা দিয়েছি: ${(state.shopDeposit || 0).toFixed(2)}`,
+        state.notes ? `নোট/বাকি: ${state.notes}` : ''
+      ].filter(Boolean);
+      return lines.join('\n');
+    }
+
+    function render() {
+      const salesBody = document.getElementById('salesBody');
+      salesBody.innerHTML = state.sales.map((x, i) => `
+        <tr>
+          <td>${x.name}</td>
+          <td>${x.qty}×${x.rate}</td>
+          <td>${x.total.toFixed(2)}</td>
+          <td>${x.profit.toFixed(2)}</td>
+          <td><button class="btn-danger" onclick="removeSale(${i})">×</button></td>
+        </tr>
+      `).join('');
+
+      const expBody = document.getElementById('expBody');
+      expBody.innerHTML = state.expenses.map((x, i) => `
+        <tr>
+          <td>${x.type}</td>
+          <td>${x.note || '-'}</td>
+          <td>${x.amount.toFixed(2)}</td>
+          <td><button class="btn-danger" onclick="removeExp(${i})">×</button></td>
+        </tr>
+      `).join('');
+
+      const totalSales = state.sales.reduce((s, x) => s + x.total, 0);
+      const totalProfit = state.sales.reduce((s, x) => s + x.profit, 0);
+      const totalExp = state.expenses.reduce((s, x) => s + x.amount, 0);
+      const net = totalSales - totalExp;
+
+      document.getElementById('sumSales').textContent = totalSales.toFixed(2);
+      document.getElementById('sumProfit').textContent = totalProfit.toFixed(2);
+      document.getElementById('sumExpense').textContent = totalExp.toFixed(2);
+      document.getElementById('sumNet').textContent = net.toFixed(2);
+      document.getElementById('reportPreview').textContent = buildReportText();
+    }
+
+    function copyReport() {
+      navigator.clipboard.writeText(buildReportText());
+      alert('WhatsApp-এ পাঠানোর জন্য রিপোর্ট কপি হয়েছে।');
+    }
+
+    function exportCSV() {
+      const rows = [['Type', 'Item/Category', 'Qty/Note', 'Rate/Amount', 'Total', 'Profit']];
+      state.sales.forEach(s => rows.push(['Sale', s.name, s.qty, s.rate, s.total, s.profit]));
+      state.expenses.forEach(e => rows.push(['Expense', e.type, e.note, e.amount, e.amount, 0]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `khan-halal-${dateInput.value}.csv`;
+      a.click();
+    }
+
+    dateInput.addEventListener('change', loadDay);
+    document.getElementById('prevBalance').addEventListener('change', saveDay);
+    document.getElementById('shopDeposit').addEventListener('change', saveDay);
+    document.getElementById('notesInput').addEventListener('change', saveDay);
+    loadDay();
+  </script>
+</body>
+</html>
