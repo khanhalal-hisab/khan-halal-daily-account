@@ -33,6 +33,7 @@
     }
     .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--primary-dark); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input, select {
@@ -68,6 +69,12 @@
       margin-top: 10px; padding: 8px 12px; border-radius: 8px;
       background: var(--ok-bg); color: var(--ok-text); font-size: 13px; display: none;
     }
+    .item-manager {
+      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+    }
+    @media (max-width: 640px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -95,13 +102,7 @@
       <div class="grid-4">
         <div>
           <label for="itemSelect">আইটেম</label>
-          <select id="itemSelect">
-            <option value="ব্রয়লার মুরগি">ব্রয়লার মুরগি</option>
-            <option value="কক / সোনালী">কক / সোনালী</option>
-            <option value="হাঁস">হাঁস</option>
-            <option value="কোয়েল">কোয়েল</option>
-            <option value="Hard Chicken">Hard Chicken</option>
-          </select>
+          <select id="itemSelect"></select>
         </div>
         <div>
           <label for="qtyInput">পরিমাণ / পিস</label>
@@ -136,10 +137,24 @@
         </div>
       </div>
 
-      <div id="detailInfo" class="note-badge">কেনা রেট: 10.00 | গড় বিক্রি: 27.17 | লাভ/পিস: 17.17</div>
+      <div id="detailInfo" class="note-badge">কেনা রেট: 12.00 | গড় বিক্রি: 27.17 | লাভ/পিস: 15.17</div>
 
       <div class="actions">
         <button class="btn btn-primary" id="addSaleBtn" type="button">+ বিক্রি যোগ করুন</button>
+      </div>
+
+      <div class="item-manager">
+        <div class="grid-3">
+          <div>
+            <label for="newItemName">নতুন আইটেম যোগ করুন (দোকানের তালিকায় সেভ হবে)</label>
+            <input type="text" id="newItemName" placeholder="যেমন: কবুতর, ডিম, Turkey" />
+          </div>
+          <div>
+            <label for="newItemBuyRate">ডিফল্ট কেনা রেট (ঐচ্ছিক)</label>
+            <input type="number" id="newItemBuyRate" step="0.01" placeholder="যেমন: 14.5" />
+          </div>
+          <button class="btn btn-secondary" id="addItemBtn" type="button">+ আইটেম যুক্ত করুন</button>
+        </div>
       </div>
 
       <table>
@@ -231,15 +246,50 @@
 
   <script>
     const DAY_PREFIX = "khan_halal_day_v2_";
+    const ITEMS_KEY = "khan_halal_items_v1";
     const BUY_RATES = [10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5];
+    const DEFAULT_ITEMS = [
+      { name: "ব্রয়লার মুরগি", buyRate: 12 },
+      { name: "কক / সোনালী", buyRate: 14 },
+      { name: "হাঁস", buyRate: 16 },
+      { name: "কোয়েল", buyRate: 10 },
+      { name: "Hard Chicken", buyRate: 13 }
+    ];
 
+    let items = loadItems();
     let state = { sales: [], expenses: [], deposit: 0, note: "", prevCash: 653 };
     const el = (id) => document.getElementById(id);
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(ITEMS_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_ITEMS.slice();
+      } catch {
+        return DEFAULT_ITEMS.slice();
+      }
+    }
+
+    function saveItems() {
+      localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
+    }
+
+    function renderItems(selectedName = null) {
+      const sel = el("itemSelect");
+      const current = selectedName || sel.value || (items[0] && items[0].name);
+      sel.innerHTML = items
+        .map((it) => `<option value="${it.name.replace(/"/g, "&quot;")}">${it.name}</option>`)
+        .join("");
+      if (current && items.some((it) => it.name === current)) {
+        sel.value = current;
+      }
+    }
 
     function initBuyRateDropdown() {
       el("buyRateSelect").innerHTML = BUY_RATES
         .map((r) => `<option value="${r}">${r.toFixed(1)}</option>`)
         .join("");
+      el("buyRateSelect").value = "12";
     }
 
     function getActiveBuyRate() {
@@ -340,6 +390,50 @@
       renderTables();
     }
 
+    el("addItemBtn").addEventListener("click", () => {
+      const name = el("newItemName").value.trim();
+      const buyVal = parseFloat(el("newItemBuyRate").value);
+      if (!name) return showToast("আইটেমের নাম লিখুন।");
+
+      const existing = items.find((it) => it.name.toLowerCase() === name.toLowerCase());
+      if (!existing) {
+        items.push({ name, buyRate: Number.isNaN(buyVal) ? 12 : buyVal });
+        saveItems();
+      } else if (!Number.isNaN(buyVal)) {
+        existing.buyRate = buyVal;
+        saveItems();
+      }
+
+      renderItems(name);
+      if (!Number.isNaN(buyVal)) {
+        const match = BUY_RATES.find((r) => Math.abs(r - buyVal) < 0.001);
+        if (match !== undefined) {
+          el("buyRateSelect").value = String(match);
+          el("buyRateCustom").value = "";
+        } else {
+          el("buyRateCustom").value = String(buyVal);
+        }
+        recalcDraft();
+      }
+      el("newItemName").value = "";
+      el("newItemBuyRate").value = "";
+      showToast(`"${name}" আইটেম যুক্ত হয়েছে।`);
+    });
+
+    el("itemSelect").addEventListener("change", () => {
+      const found = items.find((it) => it.name === el("itemSelect").value);
+      if (found && typeof found.buyRate === "number") {
+        const match = BUY_RATES.find((r) => Math.abs(r - found.buyRate) < 0.001);
+        if (match !== undefined) {
+          el("buyRateSelect").value = String(match);
+          el("buyRateCustom").value = "";
+        } else {
+          el("buyRateCustom").value = String(found.buyRate);
+        }
+        recalcDraft();
+      }
+    });
+
     ["qtyInput", "buyRateSelect", "buyRateCustom", "totalSaleInput"].forEach((id) => {
       el(id).addEventListener("input", recalcDraft);
       el(id).addEventListener("change", recalcDraft);
@@ -411,6 +505,7 @@
     });
 
     el("dateInput").value = new Date().toISOString().slice(0, 10);
+    renderItems();
     initBuyRateDropdown();
     recalcDraft();
     loadDay();
