@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khan Halal Meat & Poultry Trading - Note Style Accounting</title>
+  <title>Khan Halal Meat & Poultry Trading - Daily Accounting</title>
   <style>
     :root {
       --primary: #0f6b56;
@@ -21,7 +21,7 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-    .container { max-width: 1120px; margin: 0 auto; }
+    .container { max-width: 1180px; margin: 0 auto; }
     .header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff; padding: 16px 20px; border-radius: 12px; margin-bottom: 14px;
@@ -36,7 +36,7 @@
     .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--primary-dark); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; align-items: end; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input, select {
       width: 100%; padding: 8px 10px; border: 1px solid var(--border);
@@ -73,7 +73,6 @@
     .note-sheet {
       background: var(--note-bg); border: 1px solid #e5e7eb; border-radius: 10px;
       padding: 14px; font-size: 13px; line-height: 1.55; white-space: pre-wrap;
-      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.02);
     }
     .status-toast {
       margin-top: 8px; padding: 7px 10px; border-radius: 8px;
@@ -87,7 +86,7 @@
   <div class="container">
     <div class="header">
       <h1>Khan Halal Meat &amp; Poultry Trading</h1>
-      <p>Note-Style Daily Calculation Sheet (Sales, Expenses, Cash Chain &amp; Deposit)</p>
+      <p>Daily Accounting Sheet (Items, Buy Rate, Avg Sell Rate, Profit, Expenses &amp; Cash Chain)</p>
     </div>
 
     <div class="layout">
@@ -110,7 +109,7 @@
         </div>
 
         <div class="card">
-          <h2>[1. Sales &amp; Profit]</h2>
+          <h2>[1. Sales, Buy Rate, Avg Sell Rate &amp; Profit]</h2>
           <div class="grid-4">
             <div>
               <label for="itemSelect">Item</label>
@@ -130,18 +129,15 @@
             </div>
           </div>
 
-          <div class="grid-2" style="margin-top:8px;">
+          <div class="grid-3" style="margin-top:8px;">
             <div>
-              <label for="avgRateOut">Auto Avg Rate (Total / Qty)</label>
+              <label for="avgRateOut">Avg Sell Rate (Total / Qty)</label>
               <input type="text" id="avgRateOut" readonly />
             </div>
             <div>
-              <label for="profitOut">Auto Profit (Total - Qty*Buy)</label>
+              <label for="profitOut">Profit (Total - Qty*Buy)</label>
               <input type="text" id="profitOut" readonly />
             </div>
-          </div>
-
-          <div class="actions">
             <button class="btn btn-primary" id="addSaleBtn" type="button">+ Add Sale Line</button>
           </div>
 
@@ -165,7 +161,15 @@
 
           <table>
             <thead>
-              <tr><th>Item</th><th>Qty</th><th>Avg</th><th>Total</th><th>Profit</th><th></th></tr>
+              <tr>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Buy</th>
+                <th>Avg Sell</th>
+                <th>Total</th>
+                <th>Profit</th>
+                <th></th>
+              </tr>
             </thead>
             <tbody id="salesBody"></tbody>
           </table>
@@ -269,276 +273,4 @@
     function renderItems(selectedName = null) {
       const sel = el("itemSelect");
       const current = selectedName || sel.value || items[0].name;
-      sel.innerHTML = items.map((it) => `<option value="${it.name.replace(/"/g, "&quot;")}">${it.name}</option>`).join("");
-      sel.value = items.some((it) => it.name === current) ? current : items[0].name;
-      const found = items.find((it) => it.name === sel.value);
-      if (found) el("buyRateInput").value = found.buyRate;
-
-      el("itemManagerList").innerHTML = items.map((it, i) => `
-        <span class="item-chip">
-          <span><strong>${it.name}</strong> (${Number(it.buyRate).toFixed(2)})</span>
-          <button type="button" class="chip-edit" onclick="startEditItem(${i})">Edit</button>
-          <button type="button" class="chip-del" onclick="delItem(${i})">Del</button>
-        </span>
-      `).join("");
-      recalcDraft();
-    }
-
-    window.startEditItem = (i) => {
-      editIdx = i;
-      el("itemFormLabel").textContent = `Editing: ${items[i].name}`;
-      el("newItemName").value = items[i].name;
-      el("newItemBuyRate").value = items[i].buyRate;
-      el("addItemBtn").textContent = "Update Item";
-      el("cancelEditBtn").style.display = "inline-block";
-    };
-
-    window.delItem = (i) => {
-      if (items.length <= 1) return;
-      items.splice(i, 1);
-      if (editIdx === i) resetItemForm();
-      saveItems();
-      renderItems();
-    };
-
-    function resetItemForm() {
-      editIdx = null;
-      el("itemFormLabel").textContent = "Add / Edit Item";
-      el("addItemBtn").textContent = "+ Save Item";
-      el("cancelEditBtn").style.display = "none";
-      el("newItemName").value = "";
-      el("newItemBuyRate").value = "";
-    }
-
-    function recalcDraft() {
-      const qty = parseFloat(el("qtyInput").value) || 0;
-      const buy = parseFloat(el("buyRateInput").value) || 0;
-      const total = parseFloat(el("totalSaleInput").value) || 0;
-      const avg = qty > 0 ? total / qty : 0;
-      const profit = total - (qty * buy);
-      el("avgRateOut").value = avg.toFixed(2);
-      el("profitOut").value = profit.toFixed(2);
-    }
-
-    function dayKey() { return DAY_PREFIX + (el("dateInput").value || "default"); }
-
-    function showToast(msg) {
-      const t = el("toast");
-      t.textContent = msg;
-      t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2200);
-    }
-
-    function renderHistory() {
-      const active = el("dateInput").value;
-      let keys = [];
-      try {
-        keys = Object.keys(localStorage).filter((k) => k.startsWith(DAY_PREFIX)).map((k) => k.replace(DAY_PREFIX, "")).sort().reverse();
-      } catch {}
-      el("historyList").innerHTML = keys.length
-        ? keys.map((d) => `<button type="button" class="history-chip ${d === active ? "active" : ""}" onclick="pickDate('${d}')">${d}</button>`).join("")
-        : `<span style="font-size:12px;color:#6b7280;">No saved dates yet.</span>`;
-    }
-
-    window.pickDate = (d) => { el("dateInput").value = d; loadDay(); };
-
-    function buildNoteText() {
-      const dateStr = el("dateInput").value || "";
-      const totalSales = state.sales.reduce((a, b) => a + b.total, 0);
-      const totalProfit = state.sales.reduce((a, b) => a + b.profit, 0);
-      const cardExp = state.expenses.filter((e) => e.bucket === "Card").reduce((a, b) => a + b.amount, 0);
-      const miscList = state.expenses.filter((e) => e.bucket !== "Card");
-      const miscSum = miscList.reduce((a, b) => a + b.amount, 0);
-      const totalExp = cardExp + miscSum;
-      const netSales = totalSales - totalExp;
-      const prevCash = parseFloat(el("prevCashInput").value) || 0;
-      let running = prevCash + netSales;
-
-      const lines = [
-        `Daily Shop Account - ${dateStr}`,
-        `[1. Sales & Profit]`
-      ];
-      if (!state.sales.length) lines.push(`- No sales added yet`);
-      state.sales.forEach((s) => {
-        lines.push(`${s.item}: ${s.qty}*${s.avg.toFixed(2)}= ${s.total.toFixed(2)}(Profit: ${s.profit.toFixed(2)})`);
-      });
-      lines.push(`Total Sales: ${totalSales.toFixed(2)} | Total Profit: ${totalProfit.toFixed(2)}`);
-      lines.push(``);
-      lines.push(`[2. Expenses & Net Sales]`);
-      const miscText = miscList.length ? miscList.map((m) => m.amount.toFixed(0)).join("+") : "0";
-      lines.push(`Total Expenses: ${totalExp.toFixed(2)}(Card:${cardExp.toFixed(0)}, Misc:${miscText})`);
-      lines.push(`Net Sales: ${totalSales.toFixed(2)} - ${totalExp.toFixed(2)}= ${netSales.toFixed(2)}`);
-      lines.push(``);
-      lines.push(`[3. Cash & Balance]`);
-      state.notes.forEach((n) => lines.push(`Note: ${n}`));
-      lines.push(`Prev ${prevCash.toFixed(0)} + Net ${netSales.toFixed(0)} = ${running.toFixed(0)}`);
-      state.deductions.forEach((d) => {
-        const before = running;
-        running -= d.amount;
-        lines.push(`${before.toFixed(0)}-${d.amount.toFixed(0)}= ${d.label}`);
-      });
-      lines.push(`= ${running.toFixed(0)} Deposited to Shop`);
-      return lines.join("\n");
-    }
-
-    function renderAll() {
-      el("salesBody").innerHTML = state.sales.map((s, i) => `
-        <tr><td>${s.item}</td><td>${s.qty}</td><td>${s.avg.toFixed(2)}</td><td>${s.total.toFixed(2)}</td><td>${s.profit.toFixed(2)}</td>
-        <td><button class="btn btn-danger btn-sm" onclick="delRow('sales',${i})">X</button></td></tr>
-      `).join("");
-
-      el("expBody").innerHTML = state.expenses.map((e, i) => `
-        <tr><td>${e.bucket}</td><td>${e.desc || "-"}</td><td>${e.amount.toFixed(2)}</td>
-        <td><button class="btn btn-danger btn-sm" onclick="delRow('expenses',${i})">X</button></td></tr>
-      `).join("");
-
-      el("dedBody").innerHTML = state.deductions.map((d, i) => `
-        <tr><td>${d.label}</td><td>${d.amount.toFixed(2)}</td>
-        <td><button class="btn btn-danger btn-sm" onclick="delRow('deductions',${i})">X</button></td></tr>
-      `).join("");
-
-      el("noteList").innerHTML = state.notes.map((n, i) => `
-        <li style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;background:#f9fafb;border-radius:6px;margin-bottom:4px;font-size:12px;">
-          <span>${n}</span><button class="btn btn-danger btn-sm" onclick="delRow('notes',${i})">X</button>
-        </li>
-      `).join("");
-
-      el("notePreview").textContent = buildNoteText();
-      renderHistory();
-    }
-
-    window.delRow = (key, i) => { state[key].splice(i, 1); persist(false); renderAll(); };
-
-    function persist(notify = true) {
-      state.prevCash = parseFloat(el("prevCashInput").value) || 0;
-      try { localStorage.setItem(dayKey(), JSON.stringify(state)); } catch {}
-      renderHistory();
-      if (notify) showToast("Day saved.");
-    }
-
-    function loadDay() {
-      const saved = safeGet(dayKey(), null);
-      if (saved && typeof saved === "object") {
-        state = {
-          prevCash: saved.prevCash ?? 354,
-          sales: saved.sales || [],
-          expenses: saved.expenses || [],
-          deductions: saved.deductions || [],
-          notes: saved.notes || []
-        };
-        el("prevCashInput").value = state.prevCash;
-      } else {
-        state = { prevCash: parseFloat(el("prevCashInput").value) || 354, sales: [], expenses: [], deductions: [], notes: [] };
-      }
-      renderAll();
-    }
-
-    el("itemSelect").addEventListener("change", () => {
-      const found = items.find((it) => it.name === el("itemSelect").value);
-      if (found) el("buyRateInput").value = found.buyRate;
-      recalcDraft();
-    });
-
-    ["qtyInput", "buyRateInput", "totalSaleInput"].forEach((id) => el(id).addEventListener("input", recalcDraft));
-
-    el("addItemBtn").addEventListener("click", () => {
-      const name = el("newItemName").value.trim();
-      const buyRate = parseFloat(el("newItemBuyRate").value);
-      if (!name) return;
-      const rate = Number.isNaN(buyRate) ? 12 : buyRate;
-      if (editIdx !== null && items[editIdx]) {
-        const old = items[editIdx].name;
-        items[editIdx] = { name, buyRate: rate };
-        state.sales.forEach((s) => { if (s.item === old) s.item = name; });
-      } else {
-        const ex = items.find((it) => it.name.toLowerCase() === name.toLowerCase());
-        if (ex) ex.buyRate = rate; else items.push({ name, buyRate: rate });
-      }
-      saveItems();
-      resetItemForm();
-      renderItems(name);
-      persist(false);
-      renderAll();
-    });
-
-    el("cancelEditBtn").addEventListener("click", resetItemForm);
-
-    el("addSaleBtn").addEventListener("click", () => {
-      const item = el("itemSelect").value;
-      const qty = parseFloat(el("qtyInput").value) || 0;
-      const buy = parseFloat(el("buyRateInput").value) || 0;
-      const total = parseFloat(el("totalSaleInput").value) || 0;
-      if (qty <= 0 || total <= 0) return;
-      state.sales.push({ item, qty, buy, avg: total / qty, total, profit: total - qty * buy });
-      persist(false);
-      renderAll();
-    });
-
-    el("addExpBtn").addEventListener("click", () => {
-      const bucket = el("expBucket").value;
-      const desc = el("expDesc").value.trim();
-      const amount = parseFloat(el("expAmount").value) || 0;
-      if (amount <= 0) return;
-      state.expenses.push({ bucket, desc, amount });
-      el("expDesc").value = "";
-      el("expAmount").value = "";
-      persist(false);
-      renderAll();
-    });
-
-    el("addDedBtn").addEventListener("click", () => {
-      const label = el("dedLabel").value.trim() || "Deduction";
-      const amount = parseFloat(el("dedAmount").value) || 0;
-      if (amount <= 0) return;
-      state.deductions.push({ label, amount });
-      el("dedLabel").value = "";
-      el("dedAmount").value = "";
-      persist(false);
-      renderAll();
-    });
-
-    el("addNoteBtn").addEventListener("click", () => {
-      const text = el("noteText").value.trim();
-      if (!text) return;
-      state.notes.push(text);
-      el("noteText").value = "";
-      persist(false);
-      renderAll();
-    });
-
-    el("prevCashInput").addEventListener("input", () => { persist(false); renderAll(); });
-    el("dateInput").addEventListener("change", loadDay);
-    el("saveDayBtn").addEventListener("click", () => persist(true));
-
-    el("copyNoteBtn").addEventListener("click", () => {
-      navigator.clipboard?.writeText(buildNoteText());
-      showToast("Note report copied.");
-    });
-
-    el("csvBtn").addEventListener("click", () => {
-      const rows = [["Section", "Label", "Qty", "Amount", "Profit"]];
-      state.sales.forEach((s) => rows.push(["Sale", s.item, s.qty, s.total.toFixed(2), s.profit.toFixed(2)]));
-      state.expenses.forEach((e) => rows.push(["Expense", `${e.bucket}:${e.desc}`, "", e.amount.toFixed(2), ""]));
-      state.deductions.forEach((d) => rows.push(["Deduction", d.label, "", (-d.amount).toFixed(2), ""]));
-      state.notes.forEach((n) => rows.push(["Note", n, "", "", ""]));
-      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      a.download = `khan-halal-${el("dateInput").value || "day"}.csv`;
-      a.click();
-    });
-
-    el("resetDayBtn").addEventListener("click", () => {
-      if (!confirm("Reset this day?")) return;
-      state = { prevCash: parseFloat(el("prevCashInput").value) || 0, sales: [], expenses: [], deductions: [], notes: [] };
-      try { localStorage.removeItem(dayKey()); } catch {}
-      renderAll();
-      showToast("Day reset.");
-    });
-
-    el("dateInput").value = "2026-12-26";
-    renderItems();
-    loadDay();
-  </script>
-</body>
-</html>
+      sel.innerHTML = items.map((it) => `<option value="${it.name.replace(/"/g, "&quot;")}">${it.name
