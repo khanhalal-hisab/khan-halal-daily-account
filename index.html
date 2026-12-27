@@ -102,7 +102,7 @@
   <div class="container">
     <div class="header">
       <h1>Khan Halal Meat &amp; Poultry Trading</h1>
-      <p>Daily Sales, Expenses, Cash, Multi-Notes &amp; History (Auto Average Rate &amp; Profit)</p>
+      <p>Daily Sales, Expenses, Cash, Multi-Notes &amp; History (Auto Average Rate, Profit &amp; Net Deduction)</p>
     </div>
 
     <div class="card">
@@ -268,4 +268,112 @@
       </div>
 
       <div class="grid-3" style="margin-top:10px;">
-        <div
+        <div style="grid-column: span 2;">
+          <label for="noteInput">Note Text (Add Multiple Notes)</label>
+          <input type="text" id="noteInput" placeholder="e.g., 40 pcs Hard chicken credit / 1 quail died" />
+        </div>
+        <button class="btn btn-primary" id="addNoteBtn" type="button">+ Add Note</button>
+      </div>
+
+      <ul id="noteList" class="note-list"></ul>
+
+      <div class="actions">
+        <button class="btn btn-save" id="saveDayBtn" type="button">Save Day</button>
+        <button class="btn btn-secondary" id="copyWaBtn" type="button">Copy Report (WhatsApp)</button>
+        <button class="btn btn-secondary" id="csvBtn" type="button">Download CSV</button>
+        <button class="btn btn-danger" id="resetDayBtn" type="button">Reset Day</button>
+      </div>
+      <div id="toast" class="status-toast"></div>
+    </div>
+
+    <div class="card">
+      <h2>Summary &amp; Saved Notes</h2>
+      <div class="summary-box">
+        <div class="kpi"><div class="lbl">Total Sales</div><div class="val" id="sumSales">0.00</div></div>
+        <div class="kpi"><div class="lbl">Total Expenses</div><div class="val" id="sumExp">0.00</div></div>
+        <div class="kpi"><div class="lbl">Net Income (Sales - Exp)</div><div class="val" id="sumNetIncome">0.00</div></div>
+        <div class="kpi"><div class="lbl">Total Profit</div><div class="val" id="sumProfit">0.00</div></div>
+        <div class="kpi"><div class="lbl">Net Profit (Profit - Exp)</div><div class="val" id="sumNetProfit">0.00</div></div>
+        <div class="kpi"><div class="lbl">Cash on Hand</div><div class="val" id="sumCash">0.00</div></div>
+      </div>
+      <div class="sub-box">
+        <label>Saved Notes for Selected Date</label>
+        <div id="summaryNotes" style="font-size:13px;color:#374151;">No notes recorded.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAY_PREFIX = "khan_halal_day_v3_";
+    const ITEMS_KEY = "khan_halal_items_v3";
+    const BUY_RATES = [10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5];
+    const DEFAULT_ITEMS = [
+      { name: "Broiler Chicken", buyRate: 12 },
+      { name: "Cock / Sonali", buyRate: 14 },
+      { name: "Duck", buyRate: 16 },
+      { name: "Quail", buyRate: 10 },
+      { name: "Hard Chicken", buyRate: 13 }
+    ];
+
+    function safeGet(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function loadItems() {
+      const parsed = safeGet(ITEMS_KEY, null);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+      return DEFAULT_ITEMS.slice();
+    }
+
+    let items = loadItems();
+    let editingItemIndex = null;
+    let state = { sales: [], expenses: [], notes: [], deposit: 0, prevCash: 653 };
+    const el = (id) => document.getElementById(id);
+
+    function saveItems() {
+      try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch {}
+    }
+
+    function renderItemManager() {
+      const box = el("itemManagerList");
+      if (!box) return;
+      if (!items.length) {
+        box.innerHTML = `<span style="font-size:12px;color:#6b7280;">No saved items.</span>`;
+        return;
+      }
+      box.innerHTML = items.map((it, idx) => `
+        <span class="item-chip">
+          <span><strong>${it.name}</strong> (${Number(it.buyRate || 0).toFixed(2)})</span>
+          <button type="button" class="chip-edit" onclick="startEditItem(${idx})">Edit</button>
+          <button type="button" class="chip-del" onclick="deleteItem(${idx})">Delete</button>
+        </span>
+      `).join("");
+    }
+
+    function syncBuyRateToItem(itemName) {
+      const found = items.find((it) => it.name === itemName);
+      if (!found) return;
+      const rate = Number(found.buyRate);
+      if (!Number.isNaN(rate) && BUY_RATES.includes(rate)) {
+        el("buyRateSelect").value = String(rate);
+        el("buyRateCustom").value = "";
+      } else if (!Number.isNaN(rate)) {
+        el("buyRateCustom").value = rate;
+      }
+      recalcDraft();
+    }
+
+    function renderItems(selectedName = null) {
+      const sel = el("itemSelect");
+      if (!sel) return;
+      const current = selectedName || sel.value || (items[0] && items[0].name);
+      sel.innerHTML = items.map((it) => {
+        const safe = String(it.name).replace(/"/g, "&quot;");
+        return `<option value="${safe}">${it.name}</option>`;
+      }).join("");
+      if (current && items.some((it) => it.name ===
