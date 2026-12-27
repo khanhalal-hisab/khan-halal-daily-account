@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khan Halal Meat & Poultry Trading - Direct Sheet</title>
+  <title>Khan Halal Meat & Poultry Trading - Daily Account & Staff Advance</title>
   <style>
     :root {
       --primary: #0f6b56;
@@ -24,10 +24,19 @@
     .container { max-width: 1220px; margin: 0 auto; }
     .header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      color: #fff; padding: 16px 20px; border-radius: 12px; margin-bottom: 14px;
+      color: #fff; padding: 16px 20px; border-radius: 12px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
     }
     .header h1 { margin: 0 0 4px; font-size: 20px; }
     .header p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .view { display: none; }
+    .view.active { display: block; }
     .layout { display: grid; grid-template-columns: 1.45fr 0.85fr; gap: 14px; align-items: start; }
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -83,138 +92,225 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>Khan Halal Meat &amp; Poultry Trading</h1>
-      <p>Direct List Sheet (No Dropdown — Edit Qty, Buy Rate, Total Sale &amp; Profit Inline)</p>
+      <div>
+        <h1>Khan Halal Meat &amp; Poultry Trading</h1>
+        <p>Single-APK Accounting App — Daily Sheet &amp; Staff Advance Ledger</p>
+      </div>
     </div>
 
-    <div class="layout">
-      <div>
-        <div class="card">
-          <div class="grid-2">
-            <div>
-              <label for="dateInput">Date</label>
-              <input type="date" id="dateInput" />
-            </div>
-            <div>
-              <label for="prevCashInput">Previous Day Cash</label>
-              <input type="number" id="prevCashInput" step="0.01" value="354" />
-            </div>
-          </div>
-          <div class="sub-box">
-            <label>Saved Dates</label>
-            <div id="historyList" class="history-list"></div>
-          </div>
-        </div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="daily">Daily Sheet</button>
+      <button type="button" class="tab-btn" data-tab="advance">Staff Advance</button>
+    </div>
 
-        <div class="card">
-          <h2>[1. Sales &amp; Profit — Direct Item List]</h2>
-          <div style="overflow-x:auto;">
-            <table class="sheet-table">
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th>Stock</th>
-                  <th>Sold Qty</th>
-                  <th>Buy Rate</th>
-                  <th>Total Sale</th>
-                  <th>Avg Sell</th>
-                  <th>Profit</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="rowsBody"></tbody>
+    <!-- VIEW 1: DAILY SHEET -->
+    <div id="view-daily" class="view active">
+      <div class="layout">
+        <div>
+          <div class="card">
+            <div class="grid-2">
+              <div>
+                <label for="dateInput">Date</label>
+                <input type="date" id="dateInput" />
+              </div>
+              <div>
+                <label for="prevCashInput">Previous Day Cash</label>
+                <input type="number" id="prevCashInput" step="0.01" value="354" />
+              </div>
+            </div>
+            <div class="sub-box">
+              <label>Saved Dates</label>
+              <div id="historyList" class="history-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>[1. Sales &amp; Profit — Direct Item List]</h2>
+            <div style="overflow-x:auto;">
+              <table class="sheet-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Stock</th>
+                    <th>Sold Qty</th>
+                    <th>Buy Rate</th>
+                    <th>Total Sale</th>
+                    <th>Avg Sell</th>
+                    <th>Profit</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="rowsBody"></tbody>
+              </table>
+            </div>
+
+            <div class="sub-box">
+              <div class="grid-3">
+                <div>
+                  <label for="newRowName">Add New Item to List</label>
+                  <input type="text" id="newRowName" placeholder="e.g., Turkey, Quail, Liver" />
+                </div>
+                <div>
+                  <label for="newRowBuy">Buy Rate</label>
+                  <input type="number" id="newRowBuy" step="0.01" placeholder="0" />
+                </div>
+                <button class="btn btn-primary" id="addRowBtn" type="button">+ Add Row</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>[2. Expenses &amp; Net Sales]</h2>
+            <div class="grid-4">
+              <div>
+                <label for="expBucket">Bucket</label>
+                <select id="expBucket">
+                  <option value="Card">Card</option>
+                  <option value="Misc">Misc</option>
+                </select>
+              </div>
+              <div>
+                <label for="expDesc">Label</label>
+                <input type="text" id="expDesc" placeholder="e.g., Bill / 25-12 Hard Chicken" />
+              </div>
+              <div>
+                <label for="expAmount">Amount</label>
+                <input type="number" id="expAmount" step="0.01" placeholder="117" />
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button class="btn btn-primary" id="addExpBtn" type="button" style="width:100%;">+ Add Expense</button>
+              </div>
+            </div>
+            <table class="sheet-table" style="margin-top:8px;">
+              <thead><tr><th>Bucket</th><th>Label</th><th>Amount</th><th></th></tr></thead>
+              <tbody id="expBody"></tbody>
             </table>
           </div>
 
-          <div class="sub-box">
+          <div class="card">
+            <h2>[3. Cash Chain &amp; Notes]</h2>
             <div class="grid-3">
               <div>
-                <label for="newRowName">Add New Item to List</label>
-                <input type="text" id="newRowName" placeholder="e.g., Turkey, Quail, Liver" />
+                <label for="dedLabel">Deduction / Name</label>
+                <input type="text" id="dedLabel" placeholder="e.g., Adil Nazir / Cage" />
               </div>
               <div>
-                <label for="newRowBuy">Buy Rate</label>
-                <input type="number" id="newRowBuy" step="0.01" placeholder="0" />
+                <label for="dedAmount">Amount</label>
+                <input type="number" id="dedAmount" step="0.01" placeholder="100" />
               </div>
-              <button class="btn btn-primary" id="addRowBtn" type="button">+ Add Row</button>
+              <button class="btn btn-primary" id="addDedBtn" type="button">- Deduct</button>
             </div>
+            <table class="sheet-table" style="margin-top:8px;">
+              <thead><tr><th>Deduction</th><th>Amount</th><th></th></tr></thead>
+              <tbody id="dedBody"></tbody>
+            </table>
+
+            <div class="grid-3" style="margin-top:10px;">
+              <div style="grid-column: span 2;">
+                <label for="noteText">Note (Credit / Mortality / Paid Bill)</label>
+                <input type="text" id="noteText" placeholder="e.g., 25-12-2026 40 pcs Hard chicken 760 Paid" />
+              </div>
+              <button class="btn btn-secondary" id="addNoteBtn" type="button">+ Note</button>
+            </div>
+            <ul id="noteList" style="list-style:none;padding:0;margin:8px 0 0;"></ul>
+
+            <div class="actions">
+              <button class="btn btn-save" id="saveDayBtn" type="button">Save Day</button>
+              <button class="btn btn-primary" id="copyNoteBtn" type="button">Copy Note Report</button>
+              <button class="btn btn-secondary" id="csvBtn" type="button">Download CSV</button>
+              <button class="btn btn-danger" id="resetDayBtn" type="button">Reset Day</button>
+            </div>
+            <div id="toast" class="status-toast"></div>
           </div>
         </div>
 
         <div class="card">
-          <h2>[2. Expenses &amp; Net Sales]</h2>
-          <div class="grid-4">
-            <div>
-              <label for="expBucket">Bucket</label>
-              <select id="expBucket">
-                <option value="Card">Card</option>
-                <option value="Misc">Misc</option>
-              </select>
-            </div>
-            <div>
-              <label for="expDesc">Label</label>
-              <input type="text" id="expDesc" placeholder="e.g., Bill / 25-12 Hard Chicken" />
-            </div>
-            <div>
-              <label for="expAmount">Amount</label>
-              <input type="number" id="expAmount" step="0.01" placeholder="117" />
-            </div>
-            <div style="display:flex;align-items:flex-end;">
-              <button class="btn btn-primary" id="addExpBtn" type="button" style="width:100%;">+ Add Expense</button>
-            </div>
-          </div>
-          <table class="sheet-table" style="margin-top:8px;">
-            <thead><tr><th>Bucket</th><th>Label</th><th>Amount</th><th></th></tr></thead>
-            <tbody id="expBody"></tbody>
-          </table>
+          <h2>Note Sheet Preview</h2>
+          <div id="notePreview" class="note-sheet"></div>
         </div>
+      </div>
+    </div>
 
-        <div class="card">
-          <h2>[3. Cash Chain &amp; Notes]</h2>
-          <div class="grid-3">
-            <div>
-              <label for="dedLabel">Deduction / Name</label>
-              <input type="text" id="dedLabel" placeholder="e.g., Adil Nazir / Cage" />
-            </div>
-            <div>
-              <label for="dedAmount">Amount</label>
-              <input type="number" id="dedAmount" step="0.01" placeholder="100" />
-            </div>
-            <button class="btn btn-primary" id="addDedBtn" type="button">- Deduct</button>
+    <!-- VIEW 2: STAFF ADVANCE -->
+    <div id="view-advance" class="view">
+      <div class="card">
+        <h2>Add Staff Advance</h2>
+        <div class="grid-4">
+          <div>
+            <label for="advDate">Date</label>
+            <input type="date" id="advDate" />
           </div>
-          <table class="sheet-table" style="margin-top:8px;">
-            <thead><tr><th>Deduction</th><th>Amount</th><th></th></tr></thead>
-            <tbody id="dedBody"></tbody>
-          </table>
-
-          <div class="grid-3" style="margin-top:10px;">
-            <div style="grid-column: span 2;">
-              <label for="noteText">Note (Credit / Mortality / Paid Bill)</label>
-              <input type="text" id="noteText" placeholder="e.g., 25-12-2026 40 pcs Hard chicken 760 Paid" />
-            </div>
-            <button class="btn btn-secondary" id="addNoteBtn" type="button">+ Note</button>
+          <div>
+            <label for="advStaff">Staff Name</label>
+            <input type="text" id="advStaff" list="staffNames" placeholder="e.g., Adil Nazir" />
+            <datalist id="staffNames">
+              <option value="Adil Nazir"></option>
+              <option value="Akbar Khan"></option>
+              <option value="Faisal Jabed"></option>
+            </datalist>
           </div>
-          <ul id="noteList" style="list-style:none;padding:0;margin:8px 0 0;"></ul>
-
-          <div class="actions">
-            <button class="btn btn-save" id="saveDayBtn" type="button">Save Day</button>
-            <button class="btn btn-primary" id="copyNoteBtn" type="button">Copy Note Report</button>
-            <button class="btn btn-secondary" id="csvBtn" type="button">Download CSV</button>
-            <button class="btn btn-danger" id="resetDayBtn" type="button">Reset Day</button>
+          <div>
+            <label for="advAmount">Amount</label>
+            <input type="number" id="advAmount" step="0.01" placeholder="100" />
           </div>
-          <div id="toast" class="status-toast"></div>
+          <div>
+            <label for="advNote">Note</label>
+            <input type="text" id="advNote" placeholder="e.g., Cash advance" />
+          </div>
         </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="addAdvBtn" type="button">+ Add Advance</button>
+        </div>
+        <div id="advToast" class="status-toast"></div>
       </div>
 
       <div class="card">
-        <h2>Note Sheet Preview</h2>
-        <div id="notePreview" class="note-sheet"></div>
+        <h2>Monthly Summary by Staff</h2>
+        <div class="grid-3">
+          <div>
+            <label for="monthFilter">Select Month</label>
+            <input type="month" id="monthFilter" />
+          </div>
+          <button class="btn btn-secondary" id="copySummaryBtn" type="button">Copy WhatsApp Summary</button>
+          <button class="btn btn-secondary" id="advCsvBtn" type="button">Download CSV</button>
+        </div>
+        <table class="sheet-table" style="margin-top:10px;">
+          <thead>
+            <tr>
+              <th>Staff Name</th>
+              <th>Entries</th>
+              <th>Total Advance</th>
+              <th>Monthly Salary (Optional)</th>
+              <th>Balance Payable</th>
+            </tr>
+          </thead>
+          <tbody id="summaryBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Advance History (Selected Month)</h2>
+        <table class="sheet-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Staff</th>
+              <th>Note</th>
+              <th>Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
 
   <script>
     const DAY_PREFIX = "khan_halal_sheet_v1_";
+    const ADV_KEY = "khan_halal_staff_adv_v1";
+    const SAL_KEY = "khan_halal_staff_salaries_v1";
+
     const DEFAULT_ROWS = [
       { name: "Broiler Chicken", stock: 81, sold: 24, buy: 12, sale: 452 },
       { name: "Hard Chicken", stock: 22, sold: 11, buy: 13, sale: 247 },
@@ -230,7 +326,9 @@
     ];
 
     const el = (id) => document.getElementById(id);
-    const safeGet = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; } };
+    const safeGet = (k, fb) => {
+      try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; }
+    };
 
     let state = {
       prevCash: 354,
@@ -239,11 +337,11 @@
       deductions: [],
       notes: []
     };
+    let advances = safeGet(ADV_KEY, []);
+    let salaries = safeGet(SAL_KEY, {});
 
-    function dayKey() { return DAY_PREFIX + (el("dateInput").value || "default"); }
-
-    function showToast(msg) {
-      const t = el("toast");
+    function showToast(msg, targetId = "toast") {
+      const t = el(targetId);
       t.textContent = msg;
       t.style.display = "block";
       setTimeout(() => { t.style.display = "none"; }, 2000);
@@ -252,6 +350,19 @@
     function escapeAttr(v) {
       return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     }
+
+    /* Tab switching inside same APK */
+    document.querySelector(".tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tab]");
+      if (!btn) return;
+      const tab = btn.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + tab));
+      if (tab === "advance") renderAdvance();
+    });
+
+    /* Daily Sheet */
+    function dayKey() { return DAY_PREFIX + (el("dateInput").value || "default"); }
 
     function calcRow(r) {
       const sold = Number(r.sold) || 0;
@@ -534,8 +645,24 @@
       showToast("Day reset.");
     });
 
-    el("dateInput").value = "2026-12-26";
-    loadDay();
-  </script>
-</body>
-</html>
+    /* Staff Advance Ledger */
+    function saveAdvances() { try { localStorage.setItem(ADV_KEY, JSON.stringify(advances)); } catch {} }
+    function saveSalaries() { try { localStorage.setItem(SAL_KEY, JSON.stringify(salaries)); } catch {} }
+
+    function monthAdvances() {
+      const m = el("monthFilter").value;
+      return advances.filter((a) => (a.date || "").slice(0, 7) === m);
+    }
+
+    function renderAdvance() {
+      const rows = monthAdvances();
+      const map = new Map();
+      rows.forEach((a) => {
+        const name = (a.staff || "Unknown").trim();
+        const cur = map.get(name) || { count: 0, total: 0 };
+        cur.count += 1;
+        cur.total += Number(a.amount) || 0;
+        map.set(name, cur);
+      });
+
+      const summary = Array
