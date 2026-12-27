@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khan Halal Meat & Poultry Trading - Daily Accounting</title>
+  <title>Khan Halal Meat & Poultry Trading - Note Style Accounting</title>
   <style>
     :root {
       --primary: #0f6b56;
@@ -17,288 +17,228 @@
       --danger-text: #b91c1c;
       --ok-bg: #dcfce7;
       --ok-text: #166534;
-      --info-bg: #eff6ff;
-      --info-text: #1d4ed8;
+      --note-bg: #fffdf7;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-    .container { max-width: 980px; margin: 0 auto; }
+    .container { max-width: 1120px; margin: 0 auto; }
     .header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      color: #fff; padding: 18px 20px; border-radius: 12px; margin-bottom: 14px;
+      color: #fff; padding: 16px 20px; border-radius: 12px; margin-bottom: 14px;
     }
     .header h1 { margin: 0 0 4px; font-size: 20px; }
     .header p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .layout { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 14px; align-items: start; }
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 16px; margin-bottom: 14px;
+      border-radius: 12px; padding: 15px; margin-bottom: 14px;
     }
-    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--primary-dark); }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--primary-dark); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; align-items: end; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input, select {
-      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 14px; background: #fff;
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13px; background: #fff;
     }
-    input[readonly] { background: #f9fafb; color: #374151; font-weight: 700; }
+    input[readonly] { background: #f9fafb; font-weight: 700; }
     .btn {
-      border: none; border-radius: 8px; padding: 10px 14px;
-      font-size: 14px; font-weight: 600; cursor: pointer;
+      border: none; border-radius: 8px; padding: 9px 12px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
     }
     .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
     .btn-save { background: #15803d; color: #fff; }
     .btn-secondary { background: #e5e7eb; color: #111827; }
     .btn-danger { background: var(--danger-bg); color: var(--danger-text); }
-    .btn-sm { padding: 5px 9px; font-size: 12px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; }
-    th { background: #f9fafb; font-weight: 700; }
-    .summary-box {
-      background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;
-      padding: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
-    }
-    .kpi .lbl { font-size: 12px; color: var(--muted); }
-    .kpi .val { font-size: 18px; font-weight: 700; color: var(--primary-dark); }
-    .note-badge {
-      display: inline-block; margin-top: 8px; padding: 6px 10px;
-      border-radius: 8px; font-size: 12px; background: var(--info-bg); color: var(--info-text);
-    }
-    .status-toast {
-      margin-top: 10px; padding: 8px 12px; border-radius: 8px;
-      background: var(--ok-bg); color: var(--ok-text); font-size: 13px; display: none;
-    }
-    .sub-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
-    .note-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
-    .note-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; font-size: 13px;
-    }
-    .item-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 6px 5px; text-align: left; }
+    th { background: #f9fafb; }
+    .item-tags, .history-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .item-chip {
-      display: inline-flex; align-items: center; gap: 8px;
+      display: inline-flex; align-items: center; gap: 6px;
       background: #f9fafb; border: 1px solid var(--border); border-radius: 999px;
-      padding: 5px 10px; font-size: 12px;
+      padding: 4px 9px; font-size: 12px;
     }
-    .item-chip button {
-      border: none; border-radius: 999px; padding: 2px 8px; font-size: 11px;
-      font-weight: 600; cursor: pointer;
-    }
+    .item-chip button { border: none; border-radius: 999px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
     .chip-edit { background: #dbeafe; color: #1d4ed8; }
     .chip-del { background: var(--danger-bg); color: var(--danger-text); }
-    .history-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .history-chip {
       border: 1px solid var(--border); background: #fff; border-radius: 999px;
-      padding: 5px 10px; font-size: 12px; cursor: pointer;
+      padding: 4px 10px; font-size: 12px; cursor: pointer;
     }
     .history-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    @media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }
+    .note-sheet {
+      background: var(--note-bg); border: 1px solid #e5e7eb; border-radius: 10px;
+      padding: 14px; font-size: 13px; line-height: 1.55; white-space: pre-wrap;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.02);
+    }
+    .status-toast {
+      margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+      background: var(--ok-bg); color: var(--ok-text); font-size: 12px; display: none;
+    }
+    .sub-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
       <h1>Khan Halal Meat &amp; Poultry Trading</h1>
-      <p>Daily Sales, Expenses, Cash, Multi-Notes &amp; History (Auto Average Rate, Profit &amp; Net Deduction)</p>
+      <p>Note-Style Daily Calculation Sheet (Sales, Expenses, Cash Chain &amp; Deposit)</p>
     </div>
 
-    <div class="card">
-      <div class="grid-2">
-        <div>
-          <label for="dateInput">Date</label>
-          <input type="date" id="dateInput" />
-        </div>
-        <div>
-          <label for="prevCashInput">Previous Cash / Balance</label>
-          <input type="number" id="prevCashInput" step="0.01" value="653" />
-        </div>
-      </div>
-      <div class="sub-box">
-        <label>Saved Dates (Click to open that day's records and notes)</label>
-        <div id="historyList" class="history-list"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>[1. Sales &amp; Profit — Auto Calculation from Pieces &amp; Total Sale]</h2>
-      <div class="grid-4">
-        <div>
-          <label for="itemSelect">Item</label>
-          <select id="itemSelect"></select>
-        </div>
-        <div>
-          <label for="qtyInput">Quantity / Pieces</label>
-          <input type="number" id="qtyInput" step="1" min="0" value="46" />
-        </div>
-        <div>
-          <label for="buyRateSelect">Buy Rate (Dropdown)</label>
-          <select id="buyRateSelect"></select>
-        </div>
-        <div>
-          <label for="buyRateCustom">Buy Rate (Custom)</label>
-          <input type="number" id="buyRateCustom" step="0.01" placeholder="Optional" />
-        </div>
-      </div>
-
-      <div class="grid-4" style="margin-top:10px;">
-        <div>
-          <label for="sellRatePreset">Sell Rate Reference (20, 18, 18.5, 19, 19.5)</label>
-          <select id="sellRatePreset">
-            <option value="20">20.0</option>
-            <option value="18">18.0</option>
-            <option value="18.5">18.5</option>
-            <option value="19">19.0</option>
-            <option value="19.5">19.5</option>
-          </select>
-        </div>
-        <div>
-          <label for="totalSaleInput">Total Sale (Amount)</label>
-          <input type="number" id="totalSaleInput" step="0.01" value="1250" />
-        </div>
-        <div>
-          <label for="avgRateOut">Avg Sell Rate (Total / Qty)</label>
-          <input type="text" id="avgRateOut" readonly />
-        </div>
-        <div>
-          <label for="profitOut">Profit (Total Sale - Buy Cost)</label>
-          <input type="text" id="profitOut" readonly />
-        </div>
-      </div>
-
-      <div id="detailInfo" class="note-badge">Buy: 12.00 | Base Sell: 20.00 | Avg Sell: 27.17 (+7.17) | Profit: 698.00</div>
-
-      <div class="actions">
-        <button class="btn btn-primary" id="addSaleBtn" type="button">+ Add Sale</button>
-      </div>
-
-      <div class="sub-box">
-        <div class="grid-3">
-          <div>
-            <label for="newItemName" id="itemFormLabel">Add New Item (Saved to List)</label>
-            <input type="text" id="newItemName" placeholder="e.g., Pigeon, Eggs, Turkey" />
+    <div class="layout">
+      <div>
+        <div class="card">
+          <div class="grid-2">
+            <div>
+              <label for="dateInput">Date</label>
+              <input type="date" id="dateInput" />
+            </div>
+            <div>
+              <label for="prevCashInput">Previous Day Cash</label>
+              <input type="number" id="prevCashInput" step="0.01" value="354" />
+            </div>
           </div>
-          <div>
-            <label for="newItemBuyRate">Default Buy Rate (Optional)</label>
-            <input type="number" id="newItemBuyRate" step="0.01" placeholder="e.g., 14.5" />
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-secondary" id="addItemBtn" type="button">+ Add Item</button>
-            <button class="btn btn-secondary" id="cancelEditItemBtn" type="button" style="display:none;">Cancel</button>
+          <div class="sub-box">
+            <label>Saved Dates</label>
+            <div id="historyList" class="history-list"></div>
           </div>
         </div>
-        <div style="margin-top:10px;">
-          <label>Saved Items (Edit name/buy rate or delete)</label>
-          <div id="itemManagerList" class="item-tags"></div>
+
+        <div class="card">
+          <h2>[1. Sales &amp; Profit]</h2>
+          <div class="grid-4">
+            <div>
+              <label for="itemSelect">Item</label>
+              <select id="itemSelect"></select>
+            </div>
+            <div>
+              <label for="qtyInput">Pieces / Qty</label>
+              <input type="number" id="qtyInput" step="0.01" value="24" />
+            </div>
+            <div>
+              <label for="buyRateInput">Buy Rate</label>
+              <input type="number" id="buyRateInput" step="0.01" value="12" />
+            </div>
+            <div>
+              <label for="totalSaleInput">Total Sale</label>
+              <input type="number" id="totalSaleInput" step="0.01" value="452" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:8px;">
+            <div>
+              <label for="avgRateOut">Auto Avg Rate (Total / Qty)</label>
+              <input type="text" id="avgRateOut" readonly />
+            </div>
+            <div>
+              <label for="profitOut">Auto Profit (Total - Qty*Buy)</label>
+              <input type="text" id="profitOut" readonly />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="addSaleBtn" type="button">+ Add Sale Line</button>
+          </div>
+
+          <div class="sub-box">
+            <div class="grid-3">
+              <div>
+                <label for="newItemName" id="itemFormLabel">Add / Edit Item</label>
+                <input type="text" id="newItemName" placeholder="e.g., Broiler Chicken, White Duck" />
+              </div>
+              <div>
+                <label for="newItemBuyRate">Default Buy Rate</label>
+                <input type="number" id="newItemBuyRate" step="0.01" placeholder="12.00" />
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary" id="addItemBtn" type="button">+ Save Item</button>
+                <button class="btn btn-secondary" id="cancelEditBtn" type="button" style="display:none;">Cancel</button>
+              </div>
+            </div>
+            <div id="itemManagerList" class="item-tags"></div>
+          </div>
+
+          <table>
+            <thead>
+              <tr><th>Item</th><th>Qty</th><th>Avg</th><th>Total</th><th>Profit</th><th></th></tr>
+            </thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>[2. Expenses &amp; Net Sales]</h2>
+          <div class="grid-4">
+            <div>
+              <label for="expBucket">Bucket</label>
+              <select id="expBucket">
+                <option value="Card">Card</option>
+                <option value="Misc">Misc</option>
+              </select>
+            </div>
+            <div>
+              <label for="expDesc">Label</label>
+              <input type="text" id="expDesc" placeholder="e.g., Bill / 25-12 Hard Chicken" />
+            </div>
+            <div>
+              <label for="expAmount">Amount</label>
+              <input type="number" id="expAmount" step="0.01" placeholder="117" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="btn btn-primary" id="addExpBtn" type="button" style="width:100%;">+ Add Expense</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Bucket</th><th>Label</th><th>Amount</th><th></th></tr></thead>
+            <tbody id="expBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>[3. Cash Chain &amp; Notes]</h2>
+          <div class="grid-3">
+            <div>
+              <label for="dedLabel">Deduction / Name</label>
+              <input type="text" id="dedLabel" placeholder="e.g., Adil Nazir / Cage" />
+            </div>
+            <div>
+              <label for="dedAmount">Amount</label>
+              <input type="number" id="dedAmount" step="0.01" placeholder="100" />
+            </div>
+            <button class="btn btn-primary" id="addDedBtn" type="button">- Deduct</button>
+          </div>
+          <table>
+            <thead><tr><th>Deduction</th><th>Amount</th><th></th></tr></thead>
+            <tbody id="dedBody"></tbody>
+          </table>
+
+          <div class="grid-3" style="margin-top:10px;">
+            <div style="grid-column: span 2;">
+              <label for="noteText">Note (Credit / Mortality / Paid Bill)</label>
+              <input type="text" id="noteText" placeholder="e.g., 25-12-2026 40 pcs Hard chicken 760 Paid" />
+            </div>
+            <button class="btn btn-secondary" id="addNoteBtn" type="button">+ Note</button>
+          </div>
+          <ul id="noteList" style="list-style:none;padding:0;margin:8px 0 0;"></ul>
+
+          <div class="actions">
+            <button class="btn btn-save" id="saveDayBtn" type="button">Save Day</button>
+            <button class="btn btn-primary" id="copyNoteBtn" type="button">Copy Note Report</button>
+            <button class="btn btn-secondary" id="csvBtn" type="button">Download CSV</button>
+            <button class="btn btn-danger" id="resetDayBtn" type="button">Reset Day</button>
+          </div>
+          <div id="toast" class="status-toast"></div>
         </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Qty</th>
-            <th>Buy Rate</th>
-            <th>Avg Sell</th>
-            <th>Total Sale</th>
-            <th>Profit</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="salesBody"></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>[2. Expenses]</h2>
-      <div class="grid-4">
-        <div>
-          <label for="expType">Expense Type</label>
-          <select id="expType">
-            <option value="Cash / Misc">Cash / Misc</option>
-            <option value="Card">Card</option>
-            <option value="Discount / Round-off">Discount / Round-off</option>
-            <option value="Transport / Food">Transport / Food</option>
-          </select>
-        </div>
-        <div>
-          <label for="expDesc">Description</label>
-          <input type="text" id="expDesc" placeholder="e.g., Bill / Discount" />
-        </div>
-        <div>
-          <label for="expAmount">Amount</label>
-          <input type="number" id="expAmount" step="0.01" placeholder="275" />
-        </div>
-        <div style="display:flex;align-items:flex-end;">
-          <button class="btn btn-primary" id="addExpBtn" type="button" style="width:100%;">+ Add Expense</button>
-        </div>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Amount</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="expBody"></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>[3. Cash, Multi-Notes &amp; Credit]</h2>
-      <div class="grid-2">
-        <div>
-          <label for="depositInput">Shop Deposit</label>
-          <input type="number" id="depositInput" step="0.01" value="0" />
-        </div>
-        <div>
-          <label for="noteCategory">Note Category</label>
-          <select id="noteCategory">
-            <option value="Credit">Credit</option>
-            <option value="Mortality">Mortality</option>
-            <option value="Slaughter">Slaughter</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="grid-3" style="margin-top:10px;">
-        <div style="grid-column: span 2;">
-          <label for="noteInput">Note Text (Add Multiple Notes)</label>
-          <input type="text" id="noteInput" placeholder="e.g., 40 pcs Hard chicken credit / 1 quail died" />
-        </div>
-        <button class="btn btn-primary" id="addNoteBtn" type="button">+ Add Note</button>
-      </div>
-
-      <ul id="noteList" class="note-list"></ul>
-
-      <div class="actions">
-        <button class="btn btn-save" id="saveDayBtn" type="button">Save Day</button>
-        <button class="btn btn-secondary" id="copyWaBtn" type="button">Copy Report (WhatsApp)</button>
-        <button class="btn btn-secondary" id="csvBtn" type="button">Download CSV</button>
-        <button class="btn btn-danger" id="resetDayBtn" type="button">Reset Day</button>
-      </div>
-      <div id="toast" class="status-toast"></div>
-    </div>
-
-    <div class="card">
-      <h2>Summary &amp; Saved Notes</h2>
-      <div class="summary-box">
-        <div class="kpi"><div class="lbl">Total Sales</div><div class="val" id="sumSales">0.00</div></div>
-        <div class="kpi"><div class="lbl">Total Expenses</div><div class="val" id="sumExp">0.00</div></div>
-        <div class="kpi"><div class="lbl">Net Income (Sales - Exp)</div><div class="val" id="sumNetIncome">0.00</div></div>
-        <div class="kpi"><div class="lbl">Total Profit</div><div class="val" id="sumProfit">0.00</div></div>
-        <div class="kpi"><div class="lbl">Net Profit (Profit - Exp)</div><div class="val" id="sumNetProfit">0.00</div></div>
-        <div class="kpi"><div class="lbl">Cash on Hand</div><div class="val" id="sumCash">0.00</div></div>
-      </div>
-      <div class="sub-box">
-        <label>Saved Notes for Selected Date</label>
-        <div id="summaryNotes" style="font-size:13px;color:#374151;">No notes recorded.</div>
+      <div class="card">
+        <h2>Note Sheet Preview</h2>
+        <div id="notePreview" class="note-sheet"></div>
       </div>
     </div>
   </div>
@@ -306,74 +246,299 @@
   <script>
     const DAY_PREFIX = "khan_halal_day_v3_";
     const ITEMS_KEY = "khan_halal_items_v3";
-    const BUY_RATES = [10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5];
     const DEFAULT_ITEMS = [
       { name: "Broiler Chicken", buyRate: 12 },
-      { name: "Cock / Sonali", buyRate: 14 },
-      { name: "Duck", buyRate: 16 },
-      { name: "Quail", buyRate: 10 },
-      { name: "Hard Chicken", buyRate: 13 }
+      { name: "Hard Chicken", buyRate: 13 },
+      { name: "White Duck", buyRate: 55 },
+      { name: "China Duck", buyRate: 50 },
+      { name: "Rata Chicken", buyRate: 61 },
+      { name: "Pigeon", buyRate: 15 },
+      { name: "Eggs", buyRate: 0.89 }
     ];
 
-    function safeGet(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function loadItems() {
-      const parsed = safeGet(ITEMS_KEY, null);
-      if (Array.isArray(parsed) && parsed.length) return parsed;
-      return DEFAULT_ITEMS.slice();
-    }
-
-    let items = loadItems();
-    let editingItemIndex = null;
-    let state = { sales: [], expenses: [], notes: [], deposit: 0, prevCash: 653 };
     const el = (id) => document.getElementById(id);
+    const safeGet = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; } };
 
-    function saveItems() {
-      try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch {}
-    }
+    let items = safeGet(ITEMS_KEY, null);
+    if (!Array.isArray(items) || !items.length) items = DEFAULT_ITEMS.slice();
+    let editIdx = null;
+    let state = { prevCash: 354, sales: [], expenses: [], deductions: [], notes: [] };
 
-    function renderItemManager() {
-      const box = el("itemManagerList");
-      if (!box) return;
-      if (!items.length) {
-        box.innerHTML = `<span style="font-size:12px;color:#6b7280;">No saved items.</span>`;
-        return;
-      }
-      box.innerHTML = items.map((it, idx) => `
-        <span class="item-chip">
-          <span><strong>${it.name}</strong> (${Number(it.buyRate || 0).toFixed(2)})</span>
-          <button type="button" class="chip-edit" onclick="startEditItem(${idx})">Edit</button>
-          <button type="button" class="chip-del" onclick="deleteItem(${idx})">Delete</button>
-        </span>
-      `).join("");
-    }
-
-    function syncBuyRateToItem(itemName) {
-      const found = items.find((it) => it.name === itemName);
-      if (!found) return;
-      const rate = Number(found.buyRate);
-      if (!Number.isNaN(rate) && BUY_RATES.includes(rate)) {
-        el("buyRateSelect").value = String(rate);
-        el("buyRateCustom").value = "";
-      } else if (!Number.isNaN(rate)) {
-        el("buyRateCustom").value = rate;
-      }
-      recalcDraft();
-    }
+    function saveItems() { try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch {} }
 
     function renderItems(selectedName = null) {
       const sel = el("itemSelect");
-      if (!sel) return;
-      const current = selectedName || sel.value || (items[0] && items[0].name);
-      sel.innerHTML = items.map((it) => {
-        const safe = String(it.name).replace(/"/g, "&quot;");
-        return `<option value="${safe}">${it.name}</option>`;
-      }).join("");
-      if (current && items.some((it) => it.name ===
+      const current = selectedName || sel.value || items[0].name;
+      sel.innerHTML = items.map((it) => `<option value="${it.name.replace(/"/g, "&quot;")}">${it.name}</option>`).join("");
+      sel.value = items.some((it) => it.name === current) ? current : items[0].name;
+      const found = items.find((it) => it.name === sel.value);
+      if (found) el("buyRateInput").value = found.buyRate;
+
+      el("itemManagerList").innerHTML = items.map((it, i) => `
+        <span class="item-chip">
+          <span><strong>${it.name}</strong> (${Number(it.buyRate).toFixed(2)})</span>
+          <button type="button" class="chip-edit" onclick="startEditItem(${i})">Edit</button>
+          <button type="button" class="chip-del" onclick="delItem(${i})">Del</button>
+        </span>
+      `).join("");
+      recalcDraft();
+    }
+
+    window.startEditItem = (i) => {
+      editIdx = i;
+      el("itemFormLabel").textContent = `Editing: ${items[i].name}`;
+      el("newItemName").value = items[i].name;
+      el("newItemBuyRate").value = items[i].buyRate;
+      el("addItemBtn").textContent = "Update Item";
+      el("cancelEditBtn").style.display = "inline-block";
+    };
+
+    window.delItem = (i) => {
+      if (items.length <= 1) return;
+      items.splice(i, 1);
+      if (editIdx === i) resetItemForm();
+      saveItems();
+      renderItems();
+    };
+
+    function resetItemForm() {
+      editIdx = null;
+      el("itemFormLabel").textContent = "Add / Edit Item";
+      el("addItemBtn").textContent = "+ Save Item";
+      el("cancelEditBtn").style.display = "none";
+      el("newItemName").value = "";
+      el("newItemBuyRate").value = "";
+    }
+
+    function recalcDraft() {
+      const qty = parseFloat(el("qtyInput").value) || 0;
+      const buy = parseFloat(el("buyRateInput").value) || 0;
+      const total = parseFloat(el("totalSaleInput").value) || 0;
+      const avg = qty > 0 ? total / qty : 0;
+      const profit = total - (qty * buy);
+      el("avgRateOut").value = avg.toFixed(2);
+      el("profitOut").value = profit.toFixed(2);
+    }
+
+    function dayKey() { return DAY_PREFIX + (el("dateInput").value || "default"); }
+
+    function showToast(msg) {
+      const t = el("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function renderHistory() {
+      const active = el("dateInput").value;
+      let keys = [];
+      try {
+        keys = Object.keys(localStorage).filter((k) => k.startsWith(DAY_PREFIX)).map((k) => k.replace(DAY_PREFIX, "")).sort().reverse();
+      } catch {}
+      el("historyList").innerHTML = keys.length
+        ? keys.map((d) => `<button type="button" class="history-chip ${d === active ? "active" : ""}" onclick="pickDate('${d}')">${d}</button>`).join("")
+        : `<span style="font-size:12px;color:#6b7280;">No saved dates yet.</span>`;
+    }
+
+    window.pickDate = (d) => { el("dateInput").value = d; loadDay(); };
+
+    function buildNoteText() {
+      const dateStr = el("dateInput").value || "";
+      const totalSales = state.sales.reduce((a, b) => a + b.total, 0);
+      const totalProfit = state.sales.reduce((a, b) => a + b.profit, 0);
+      const cardExp = state.expenses.filter((e) => e.bucket === "Card").reduce((a, b) => a + b.amount, 0);
+      const miscList = state.expenses.filter((e) => e.bucket !== "Card");
+      const miscSum = miscList.reduce((a, b) => a + b.amount, 0);
+      const totalExp = cardExp + miscSum;
+      const netSales = totalSales - totalExp;
+      const prevCash = parseFloat(el("prevCashInput").value) || 0;
+      let running = prevCash + netSales;
+
+      const lines = [
+        `Daily Shop Account - ${dateStr}`,
+        `[1. Sales & Profit]`
+      ];
+      if (!state.sales.length) lines.push(`- No sales added yet`);
+      state.sales.forEach((s) => {
+        lines.push(`${s.item}: ${s.qty}*${s.avg.toFixed(2)}= ${s.total.toFixed(2)}(Profit: ${s.profit.toFixed(2)})`);
+      });
+      lines.push(`Total Sales: ${totalSales.toFixed(2)} | Total Profit: ${totalProfit.toFixed(2)}`);
+      lines.push(``);
+      lines.push(`[2. Expenses & Net Sales]`);
+      const miscText = miscList.length ? miscList.map((m) => m.amount.toFixed(0)).join("+") : "0";
+      lines.push(`Total Expenses: ${totalExp.toFixed(2)}(Card:${cardExp.toFixed(0)}, Misc:${miscText})`);
+      lines.push(`Net Sales: ${totalSales.toFixed(2)} - ${totalExp.toFixed(2)}= ${netSales.toFixed(2)}`);
+      lines.push(``);
+      lines.push(`[3. Cash & Balance]`);
+      state.notes.forEach((n) => lines.push(`Note: ${n}`));
+      lines.push(`Prev ${prevCash.toFixed(0)} + Net ${netSales.toFixed(0)} = ${running.toFixed(0)}`);
+      state.deductions.forEach((d) => {
+        const before = running;
+        running -= d.amount;
+        lines.push(`${before.toFixed(0)}-${d.amount.toFixed(0)}= ${d.label}`);
+      });
+      lines.push(`= ${running.toFixed(0)} Deposited to Shop`);
+      return lines.join("\n");
+    }
+
+    function renderAll() {
+      el("salesBody").innerHTML = state.sales.map((s, i) => `
+        <tr><td>${s.item}</td><td>${s.qty}</td><td>${s.avg.toFixed(2)}</td><td>${s.total.toFixed(2)}</td><td>${s.profit.toFixed(2)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="delRow('sales',${i})">X</button></td></tr>
+      `).join("");
+
+      el("expBody").innerHTML = state.expenses.map((e, i) => `
+        <tr><td>${e.bucket}</td><td>${e.desc || "-"}</td><td>${e.amount.toFixed(2)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="delRow('expenses',${i})">X</button></td></tr>
+      `).join("");
+
+      el("dedBody").innerHTML = state.deductions.map((d, i) => `
+        <tr><td>${d.label}</td><td>${d.amount.toFixed(2)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="delRow('deductions',${i})">X</button></td></tr>
+      `).join("");
+
+      el("noteList").innerHTML = state.notes.map((n, i) => `
+        <li style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;background:#f9fafb;border-radius:6px;margin-bottom:4px;font-size:12px;">
+          <span>${n}</span><button class="btn btn-danger btn-sm" onclick="delRow('notes',${i})">X</button>
+        </li>
+      `).join("");
+
+      el("notePreview").textContent = buildNoteText();
+      renderHistory();
+    }
+
+    window.delRow = (key, i) => { state[key].splice(i, 1); persist(false); renderAll(); };
+
+    function persist(notify = true) {
+      state.prevCash = parseFloat(el("prevCashInput").value) || 0;
+      try { localStorage.setItem(dayKey(), JSON.stringify(state)); } catch {}
+      renderHistory();
+      if (notify) showToast("Day saved.");
+    }
+
+    function loadDay() {
+      const saved = safeGet(dayKey(), null);
+      if (saved && typeof saved === "object") {
+        state = {
+          prevCash: saved.prevCash ?? 354,
+          sales: saved.sales || [],
+          expenses: saved.expenses || [],
+          deductions: saved.deductions || [],
+          notes: saved.notes || []
+        };
+        el("prevCashInput").value = state.prevCash;
+      } else {
+        state = { prevCash: parseFloat(el("prevCashInput").value) || 354, sales: [], expenses: [], deductions: [], notes: [] };
+      }
+      renderAll();
+    }
+
+    el("itemSelect").addEventListener("change", () => {
+      const found = items.find((it) => it.name === el("itemSelect").value);
+      if (found) el("buyRateInput").value = found.buyRate;
+      recalcDraft();
+    });
+
+    ["qtyInput", "buyRateInput", "totalSaleInput"].forEach((id) => el(id).addEventListener("input", recalcDraft));
+
+    el("addItemBtn").addEventListener("click", () => {
+      const name = el("newItemName").value.trim();
+      const buyRate = parseFloat(el("newItemBuyRate").value);
+      if (!name) return;
+      const rate = Number.isNaN(buyRate) ? 12 : buyRate;
+      if (editIdx !== null && items[editIdx]) {
+        const old = items[editIdx].name;
+        items[editIdx] = { name, buyRate: rate };
+        state.sales.forEach((s) => { if (s.item === old) s.item = name; });
+      } else {
+        const ex = items.find((it) => it.name.toLowerCase() === name.toLowerCase());
+        if (ex) ex.buyRate = rate; else items.push({ name, buyRate: rate });
+      }
+      saveItems();
+      resetItemForm();
+      renderItems(name);
+      persist(false);
+      renderAll();
+    });
+
+    el("cancelEditBtn").addEventListener("click", resetItemForm);
+
+    el("addSaleBtn").addEventListener("click", () => {
+      const item = el("itemSelect").value;
+      const qty = parseFloat(el("qtyInput").value) || 0;
+      const buy = parseFloat(el("buyRateInput").value) || 0;
+      const total = parseFloat(el("totalSaleInput").value) || 0;
+      if (qty <= 0 || total <= 0) return;
+      state.sales.push({ item, qty, buy, avg: total / qty, total, profit: total - qty * buy });
+      persist(false);
+      renderAll();
+    });
+
+    el("addExpBtn").addEventListener("click", () => {
+      const bucket = el("expBucket").value;
+      const desc = el("expDesc").value.trim();
+      const amount = parseFloat(el("expAmount").value) || 0;
+      if (amount <= 0) return;
+      state.expenses.push({ bucket, desc, amount });
+      el("expDesc").value = "";
+      el("expAmount").value = "";
+      persist(false);
+      renderAll();
+    });
+
+    el("addDedBtn").addEventListener("click", () => {
+      const label = el("dedLabel").value.trim() || "Deduction";
+      const amount = parseFloat(el("dedAmount").value) || 0;
+      if (amount <= 0) return;
+      state.deductions.push({ label, amount });
+      el("dedLabel").value = "";
+      el("dedAmount").value = "";
+      persist(false);
+      renderAll();
+    });
+
+    el("addNoteBtn").addEventListener("click", () => {
+      const text = el("noteText").value.trim();
+      if (!text) return;
+      state.notes.push(text);
+      el("noteText").value = "";
+      persist(false);
+      renderAll();
+    });
+
+    el("prevCashInput").addEventListener("input", () => { persist(false); renderAll(); });
+    el("dateInput").addEventListener("change", loadDay);
+    el("saveDayBtn").addEventListener("click", () => persist(true));
+
+    el("copyNoteBtn").addEventListener("click", () => {
+      navigator.clipboard?.writeText(buildNoteText());
+      showToast("Note report copied.");
+    });
+
+    el("csvBtn").addEventListener("click", () => {
+      const rows = [["Section", "Label", "Qty", "Amount", "Profit"]];
+      state.sales.forEach((s) => rows.push(["Sale", s.item, s.qty, s.total.toFixed(2), s.profit.toFixed(2)]));
+      state.expenses.forEach((e) => rows.push(["Expense", `${e.bucket}:${e.desc}`, "", e.amount.toFixed(2), ""]));
+      state.deductions.forEach((d) => rows.push(["Deduction", d.label, "", (-d.amount).toFixed(2), ""]));
+      state.notes.forEach((n) => rows.push(["Note", n, "", "", ""]));
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `khan-halal-${el("dateInput").value || "day"}.csv`;
+      a.click();
+    });
+
+    el("resetDayBtn").addEventListener("click", () => {
+      if (!confirm("Reset this day?")) return;
+      state = { prevCash: parseFloat(el("prevCashInput").value) || 0, sales: [], expenses: [], deductions: [], notes: [] };
+      try { localStorage.removeItem(dayKey()); } catch {}
+      renderAll();
+      showToast("Day reset.");
+    });
+
+    el("dateInput").value = "2026-12-26";
+    renderItems();
+    loadDay();
+  </script>
+</body>
+</html>
