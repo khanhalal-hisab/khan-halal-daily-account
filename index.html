@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khan Halal - Staff Advance Source</title>
+  <title>Khan Halal - Staff Advance Ledger</title>
   <style>
     :root {
       --primary: #0f6b56;
@@ -70,7 +70,7 @@
         <h1>Staff Advance Ledger</h1>
         <p>Khan Halal Meat &amp; Poultry Trading — Monthly Totals by Staff</p>
       </div>
-      <a class="nav-link" href="./index.html">Daily Sheet</a>
+      <a class="nav-link" href="./index.html">Back to Daily Sheet</a>
     </div>
 
     <div class="card">
@@ -183,20 +183,18 @@
 
     function monthRows() {
       const m = el("monthFilter").value;
-      return advances
-        .map((item, globalIdx) => ({ item, globalIdx }))
-        .filter(({ item }) => (item.date || "").slice(0, 7) === m);
+      return advances.filter((a) => (a.date || "").slice(0, 7) === m);
     }
 
     function render() {
       const rows = monthRows();
       const map = new Map();
 
-      rows.forEach(({ item }) => {
-        const name = (item.staff || "Unknown").trim();
+      rows.forEach((a) => {
+        const name = (a.staff || "Unknown").trim();
         const cur = map.get(name) || { count: 0, total: 0 };
         cur.count += 1;
-        cur.total += Number(item.amount) || 0;
+        cur.total += Number(a.amount) || 0;
         map.set(name, cur);
       });
 
@@ -218,13 +216,13 @@
         : `<tr><td colspan="5" style="color:#6b7280;">No advance records for this month.</td></tr>`;
 
       el("historyBody").innerHTML = rows.length
-        ? rows.map(({ item, globalIdx }) => `
+        ? rows.map((a, idx) => `
             <tr>
-              <td>${esc(item.date)}</td>
-              <td>${esc(item.staff)}</td>
-              <td>${esc(item.note || "-")}</td>
-              <td class="num">${Number(item.amount).toFixed(2)}</td>
-              <td><button type="button" class="btn btn-danger btn-sm" data-del="${globalIdx}">X</button></td>
+              <td>${esc(a.date)}</td>
+              <td>${esc(a.staff)}</td>
+              <td>${esc(a.note || "-")}</td>
+              <td class="num">${Number(a.amount).toFixed(2)}</td>
+              <td><button type="button" class="btn btn-danger btn-sm" data-del="${idx}">X</button></td>
             </tr>
           `).join("")
         : `<tr><td colspan="5" style="color:#6b7280;">No entries in this month.</td></tr>`;
@@ -244,7 +242,7 @@
       showToast("Advance added.");
     });
 
-    el("summaryBody").addEventListener("change", (e) => {
+    el("summaryBody").addEventListener("input", (e) => {
       const inp = e.target.closest("[data-sal]");
       if (!inp) return;
       const name = inp.dataset.sal;
@@ -256,9 +254,14 @@
     el("historyBody").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-del]");
       if (!btn) return;
-      const globalIdx = Number(btn.dataset.del);
-      if (Number.isNaN(globalIdx) || !advances[globalIdx]) return;
-      advances.splice(globalIdx, 1);
+      const m = el("monthFilter").value;
+      const targetIdx = Number(btn.dataset.del);
+      let seen = -1;
+      advances = advances.filter((a) => {
+        if ((a.date || "").slice(0, 7) !== m) return true;
+        seen += 1;
+        return seen !== targetIdx;
+      });
       saveAdvances();
       render();
       showToast("Entry deleted.");
@@ -270,9 +273,9 @@
       const m = el("monthFilter").value;
       const rows = monthRows();
       const map = new Map();
-      rows.forEach(({ item }) => {
-        const k = (item.staff || "Unknown").trim();
-        map.set(k, (map.get(k) || 0) + (Number(item.amount) || 0));
+      rows.forEach((a) => {
+        const k = (a.staff || "Unknown").trim();
+        map.set(k, (map.get(k) || 0) + (Number(a.amount) || 0));
       });
       const lines = [`Staff Advance Summary (${m})`];
       let total = 0;
@@ -287,7 +290,7 @@
 
     el("csvBtn").addEventListener("click", () => {
       const rows = [["Date", "Staff", "Note", "Amount"]];
-      monthRows().forEach(({ item }) => rows.push([item.date, item.staff, item.note || "", Number(item.amount).toFixed(2)]));
+      monthRows().forEach((a) => rows.push([a.date, a.staff, a.note || "", Number(a.amount).toFixed(2)]));
       const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
