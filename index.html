@@ -17,10 +17,12 @@
       --danger-text: #b91c1c;
       --ok-bg: #dcfce7;
       --ok-text: #166534;
+      --info-bg: #eff6ff;
+      --info-text: #1d4ed8;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-    .container { max-width: 940px; margin: 0 auto; }
+    .container { max-width: 980px; margin: 0 auto; }
     .header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff; padding: 18px 20px; border-radius: 12px; margin-bottom: 14px;
@@ -34,7 +36,7 @@
     .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--primary-dark); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input, select {
       width: 100%; padding: 9px 10px; border: 1px solid var(--border);
@@ -63,37 +65,48 @@
     .kpi .val { font-size: 18px; font-weight: 700; color: var(--primary-dark); }
     .note-badge {
       display: inline-block; margin-top: 8px; padding: 6px 10px;
-      border-radius: 8px; font-size: 12px; background: #eff6ff; color: #1d4ed8;
+      border-radius: 8px; font-size: 12px; background: var(--info-bg); color: var(--info-text);
     }
     .status-toast {
       margin-top: 10px; padding: 8px 12px; border-radius: 8px;
       background: var(--ok-bg); color: var(--ok-text); font-size: 13px; display: none;
     }
-    .item-manager {
-      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+    .sub-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+    .note-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+    .note-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; font-size: 13px;
     }
-    @media (max-width: 640px) {
-      .grid-3 { grid-template-columns: 1fr; }
+    .history-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .history-chip {
+      border: 1px solid var(--border); background: #fff; border-radius: 999px;
+      padding: 5px 10px; font-size: 12px; cursor: pointer;
     }
+    .history-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    @media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
       <h1>Khan Halal Meat &amp; Poultry Trading</h1>
-      <p>দৈনিক হিসাব, খরচ, ক্যাশ ও বাকির অ্যাপ (পিস ও মোট বিক্রি দিলে গড় রেট ও লাভ অটো)</p>
+      <p>দৈনিক হিসাব, খরচ, ক্যাশ, একাধিক নোট ও হিস্ট্রি (পিস ও মোট বিক্রি দিলে গড় রেট ও লাভ অটো)</p>
     </div>
 
     <div class="card">
       <div class="grid-2">
         <div>
-          <label for="dateInput">তারিখ</label>
+          <label for="dateInput">তারিখ (যে তারিখের হিসাব দেখবেন/সেভ করবেন)</label>
           <input type="date" id="dateInput" />
         </div>
         <div>
           <label for="prevCashInput">পূর্বের ক্যাশ / ব্যালেন্স</label>
           <input type="number" id="prevCashInput" step="0.01" value="653" />
         </div>
+      </div>
+      <div class="sub-box">
+        <label>সেভ হওয়া দিনের তালিকা (ক্লিক করলে ওই দিনের হিসাব ও নোট খুলবে)</label>
+        <div id="historyList" class="history-list"></div>
       </div>
     </div>
 
@@ -120,395 +133,23 @@
 
       <div class="grid-4" style="margin-top:10px;">
         <div>
-          <label for="totalSaleInput">মোট বিক্রি (টাকা দিন)</label>
-          <input type="number" id="totalSaleInput" step="0.01" value="1250" />
-        </div>
-        <div>
-          <label for="avgRateOut">গড় রেট (মোট ÷ পিস)</label>
-          <input type="text" id="avgRateOut" readonly />
-        </div>
-        <div>
-          <label for="costOut">মোট কেনা খরচ (পিস × কেনা রেট)</label>
-          <input type="text" id="costOut" readonly />
-        </div>
-        <div>
-          <label for="profitOut">লাভ (মোট বিক্রি - কেনা খরচ)</label>
-          <input type="text" id="profitOut" readonly />
-        </div>
-      </div>
-
-      <div id="detailInfo" class="note-badge">কেনা রেট: 12.00 | গড় বিক্রি: 27.17 | লাভ/পিস: 15.17</div>
-
-      <div class="actions">
-        <button class="btn btn-primary" id="addSaleBtn" type="button">+ বিক্রি যোগ করুন</button>
-      </div>
-
-      <div class="item-manager">
-        <div class="grid-3">
-          <div>
-            <label for="newItemName">নতুন আইটেম যোগ করুন (দোকানের তালিকায় সেভ হবে)</label>
-            <input type="text" id="newItemName" placeholder="যেমন: কবুতর, ডিম, Turkey" />
-          </div>
-          <div>
-            <label for="newItemBuyRate">ডিফল্ট কেনা রেট (ঐচ্ছিক)</label>
-            <input type="number" id="newItemBuyRate" step="0.01" placeholder="যেমন: 14.5" />
-          </div>
-          <button class="btn btn-secondary" id="addItemBtn" type="button">+ আইটেম যুক্ত করুন</button>
-        </div>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>আইটেম</th>
-            <th>পিস</th>
-            <th>কেনা রেট</th>
-            <th>গড় বিক্রি</th>
-            <th>মোট বিক্রি</th>
-            <th>লাভ</th>
-            <th>অ্যাকশন</th>
-          </tr>
-        </thead>
-        <tbody id="salesBody"></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>[2. খরচ]</h2>
-      <div class="grid-4">
-        <div>
-          <label for="expType">খরচের ধরন</label>
-          <select id="expType">
-            <option value="নগদ/অন্যান্য">নগদ/অন্যান্য</option>
-            <option value="কার্ড">কার্ড</option>
-            <option value="ডিসকাউন্ট/রাউন্ড-অফ">ডিসকাউন্ট/রাউন্ড-অফ</option>
-            <option value="পরিবহন/খাবার">পরিবহন/খাবার</option>
+          <label for="sellRatePreset">বেচা রেট (রেফারেন্স: 20, 18, 18.5, 19, 19.5)</label>
+          <select id="sellRatePreset">
+            <option value="20">20.0</option>
+            <option value="18">18.0</option>
+            <option value="18.5">18.5</option>
+            <option value="19">19.0</option>
+            <option value="19.5">19.5</option>
           </select>
         </div>
         <div>
-          <label for="expDesc">বিবরণ</label>
-          <input type="text" id="expDesc" placeholder="যেমন: বিল / ডিসকাউন্ট" />
+          <label for="totalSaleInput">মোট বিক্রি (টাকা দিন — অটো গড় হবে)</label>
+          <input type="number" id="totalSaleInput" step="0.01" value="1250" />
         </div>
         <div>
-          <label for="expAmount">টাকা</label>
-          <input type="number" id="expAmount" step="0.01" placeholder="275" />
-        </div>
-        <div style="display:flex;align-items:flex-end;">
-          <button class="btn btn-primary" id="addExpBtn" type="button" style="width:100%;">+ খরচ যোগ করুন</button>
-        </div>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>ধরন</th>
-            <th>বিবরণ</th>
-            <th>টাকা</th>
-            <th>অ্যাকশন</th>
-          </tr>
-        </thead>
-        <tbody id="expBody"></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>[3. ক্যাশ, নোট ও বাকি]</h2>
-      <div class="grid-2">
-        <div>
-          <label for="depositInput">দোকান জমা দিয়েছি</label>
-          <input type="number" id="depositInput" step="0.01" value="0" />
+          <label for="avgRateOut">অটো গড় বিক্রি রেট (মোট ÷ পিস)</label>
+          <input type="text" id="avgRateOut" readonly />
         </div>
         <div>
-          <label for="noteInput">মৃত্যু / জবাই / বাকি নোট</label>
-          <input type="text" id="noteInput" placeholder="যেমন: 1 কোয়েল মারা গেছে, 40 পিস Hard chicken বাকি" />
-        </div>
-      </div>
-
-      <div class="actions">
-        <button class="btn btn-save" id="saveDayBtn" type="button">সংরক্ষণ করুন</button>
-        <button class="btn btn-secondary" id="copyWaBtn" type="button">রিপোর্ট কপি (WhatsApp)</button>
-        <button class="btn btn-secondary" id="csvBtn" type="button">CSV ডাউনলোড</button>
-        <button class="btn btn-danger" id="resetDayBtn" type="button">দিন রিসেট</button>
-      </div>
-      <div id="toast" class="status-toast"></div>
-    </div>
-
-    <div class="card">
-      <h2>সারসংক্ষেপ</h2>
-      <div class="summary-box">
-        <div class="kpi"><div class="lbl">মোট বিক্রি</div><div class="val" id="sumSales">0.00</div></div>
-        <div class="kpi"><div class="lbl">মোট লাভ</div><div class="val" id="sumProfit">0.00</div></div>
-        <div class="kpi"><div class="lbl">মোট খরচ</div><div class="val" id="sumExp">0.00</div></div>
-        <div class="kpi"><div class="lbl">হাতে থাকা ক্যাশ</div><div class="val" id="sumCash">0.00</div></div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const DAY_PREFIX = "khan_halal_day_v2_";
-    const ITEMS_KEY = "khan_halal_items_v1";
-    const BUY_RATES = [10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5];
-    const DEFAULT_ITEMS = [
-      { name: "ব্রয়লার মুরগি", buyRate: 12 },
-      { name: "কক / সোনালী", buyRate: 14 },
-      { name: "হাঁস", buyRate: 16 },
-      { name: "কোয়েল", buyRate: 10 },
-      { name: "Hard Chicken", buyRate: 13 }
-    ];
-
-    let items = loadItems();
-    let state = { sales: [], expenses: [], deposit: 0, note: "", prevCash: 653 };
-    const el = (id) => document.getElementById(id);
-
-    function loadItems() {
-      try {
-        const raw = localStorage.getItem(ITEMS_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_ITEMS.slice();
-      } catch {
-        return DEFAULT_ITEMS.slice();
-      }
-    }
-
-    function saveItems() {
-      localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
-    }
-
-    function renderItems(selectedName = null) {
-      const sel = el("itemSelect");
-      const current = selectedName || sel.value || (items[0] && items[0].name);
-      sel.innerHTML = items
-        .map((it) => `<option value="${it.name.replace(/"/g, "&quot;")}">${it.name}</option>`)
-        .join("");
-      if (current && items.some((it) => it.name === current)) {
-        sel.value = current;
-      }
-    }
-
-    function initBuyRateDropdown() {
-      el("buyRateSelect").innerHTML = BUY_RATES
-        .map((r) => `<option value="${r}">${r.toFixed(1)}</option>`)
-        .join("");
-      el("buyRateSelect").value = "12";
-    }
-
-    function getActiveBuyRate() {
-      const custom = parseFloat(el("buyRateCustom").value);
-      if (!Number.isNaN(custom) && el("buyRateCustom").value.trim() !== "") {
-        return custom;
-      }
-      return parseFloat(el("buyRateSelect").value) || 0;
-    }
-
-    function showToast(msg) {
-      const t = el("toast");
-      t.textContent = msg;
-      t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2600);
-    }
-
-    function recalcDraft() {
-      const qty = parseFloat(el("qtyInput").value) || 0;
-      const totalSale = parseFloat(el("totalSaleInput").value) || 0;
-      const buyRate = getActiveBuyRate();
-
-      const avgRate = qty > 0 ? totalSale / qty : 0;
-      const cost = qty * buyRate;
-      const profit = totalSale - cost;
-      const profitPerPc = qty > 0 ? profit / qty : 0;
-
-      el("avgRateOut").value = avgRate.toFixed(2);
-      el("costOut").value = cost.toFixed(2);
-      el("profitOut").value = profit.toFixed(2);
-      el("detailInfo").textContent =
-        `কেনা রেট: ${buyRate.toFixed(2)} | গড় বিক্রি: ${avgRate.toFixed(2)} | লাভ/পিস: ${profitPerPc.toFixed(2)}`;
-    }
-
-    function renderTables() {
-      el("salesBody").innerHTML = state.sales.map((s, i) => `
-        <tr>
-          <td>${s.item}</td>
-          <td>${s.qty}</td>
-          <td>${s.buyRate.toFixed(2)}</td>
-          <td>${s.avgRate.toFixed(2)}</td>
-          <td>${s.total.toFixed(2)}</td>
-          <td>${s.profit.toFixed(2)}</td>
-          <td><button class="btn btn-danger btn-sm" onclick="delSale(${i})">মুছুন</button></td>
-        </tr>
-      `).join("");
-
-      el("expBody").innerHTML = state.expenses.map((e, i) => `
-        <tr>
-          <td>${e.type}</td>
-          <td>${e.desc || "-"}</td>
-          <td>${e.amount.toFixed(2)}</td>
-          <td><button class="btn btn-danger btn-sm" onclick="delExp(${i})">মুছুন</button></td>
-        </tr>
-      `).join("");
-
-      const sumSales = state.sales.reduce((a, b) => a + b.total, 0);
-      const sumProfit = state.sales.reduce((a, b) => a + b.profit, 0);
-      const sumExp = state.expenses.reduce((a, b) => a + b.amount, 0);
-      const prevCash = parseFloat(el("prevCashInput").value) || 0;
-      const deposit = parseFloat(el("depositInput").value) || 0;
-      const sumCash = prevCash + sumSales - sumExp - deposit;
-
-      el("sumSales").textContent = sumSales.toFixed(2);
-      el("sumProfit").textContent = sumProfit.toFixed(2);
-      el("sumExp").textContent = sumExp.toFixed(2);
-      el("sumCash").textContent = sumCash.toFixed(2);
-    }
-
-    window.delSale = (i) => { state.sales.splice(i, 1); renderTables(); };
-    window.delExp = (i) => { state.expenses.splice(i, 1); renderTables(); };
-
-    function dayKey() {
-      return DAY_PREFIX + (el("dateInput").value || "default");
-    }
-
-    function saveDay() {
-      state.prevCash = parseFloat(el("prevCashInput").value) || 0;
-      state.deposit = parseFloat(el("depositInput").value) || 0;
-      state.note = el("noteInput").value || "";
-      localStorage.setItem(dayKey(), JSON.stringify(state));
-      renderTables();
-      showToast("আজকের হিসাব সংরক্ষণ করা হয়েছে।");
-    }
-
-    function loadDay() {
-      const raw = localStorage.getItem(dayKey());
-      if (raw) {
-        state = JSON.parse(raw);
-        el("prevCashInput").value = state.prevCash ?? 653;
-        el("depositInput").value = state.deposit ?? 0;
-        el("noteInput").value = state.note ?? "";
-      } else {
-        state = { sales: [], expenses: [], deposit: 0, note: "", prevCash: parseFloat(el("prevCashInput").value) || 653 };
-        el("depositInput").value = 0;
-        el("noteInput").value = "";
-      }
-      renderTables();
-    }
-
-    el("addItemBtn").addEventListener("click", () => {
-      const name = el("newItemName").value.trim();
-      const buyVal = parseFloat(el("newItemBuyRate").value);
-      if (!name) return showToast("আইটেমের নাম লিখুন।");
-
-      const existing = items.find((it) => it.name.toLowerCase() === name.toLowerCase());
-      if (!existing) {
-        items.push({ name, buyRate: Number.isNaN(buyVal) ? 12 : buyVal });
-        saveItems();
-      } else if (!Number.isNaN(buyVal)) {
-        existing.buyRate = buyVal;
-        saveItems();
-      }
-
-      renderItems(name);
-      if (!Number.isNaN(buyVal)) {
-        const match = BUY_RATES.find((r) => Math.abs(r - buyVal) < 0.001);
-        if (match !== undefined) {
-          el("buyRateSelect").value = String(match);
-          el("buyRateCustom").value = "";
-        } else {
-          el("buyRateCustom").value = String(buyVal);
-        }
-        recalcDraft();
-      }
-      el("newItemName").value = "";
-      el("newItemBuyRate").value = "";
-      showToast(`"${name}" আইটেম যুক্ত হয়েছে।`);
-    });
-
-    el("itemSelect").addEventListener("change", () => {
-      const found = items.find((it) => it.name === el("itemSelect").value);
-      if (found && typeof found.buyRate === "number") {
-        const match = BUY_RATES.find((r) => Math.abs(r - found.buyRate) < 0.001);
-        if (match !== undefined) {
-          el("buyRateSelect").value = String(match);
-          el("buyRateCustom").value = "";
-        } else {
-          el("buyRateCustom").value = String(found.buyRate);
-        }
-        recalcDraft();
-      }
-    });
-
-    ["qtyInput", "buyRateSelect", "buyRateCustom", "totalSaleInput"].forEach((id) => {
-      el(id).addEventListener("input", recalcDraft);
-      el(id).addEventListener("change", recalcDraft);
-    });
-
-    el("prevCashInput").addEventListener("input", renderTables);
-    el("depositInput").addEventListener("input", renderTables);
-    el("dateInput").addEventListener("change", loadDay);
-
-    el("addSaleBtn").addEventListener("click", () => {
-      const item = el("itemSelect").value;
-      const qty = parseFloat(el("qtyInput").value) || 0;
-      const total = parseFloat(el("totalSaleInput").value) || 0;
-      const buyRate = getActiveBuyRate();
-      if (qty <= 0 || total <= 0) return showToast("পিস ও মোট বিক্রি সঠিকভাবে দিন।");
-      const avgRate = total / qty;
-      const profit = total - (qty * buyRate);
-      state.sales.push({ item, qty, buyRate, avgRate, total, profit });
-      renderTables();
-    });
-
-    el("addExpBtn").addEventListener("click", () => {
-      const type = el("expType").value;
-      const desc = el("expDesc").value.trim();
-      const amount = parseFloat(el("expAmount").value) || 0;
-      if (amount <= 0) return showToast("খরচের টাকা দিন।");
-      state.expenses.push({ type, desc, amount });
-      el("expDesc").value = "";
-      el("expAmount").value = "";
-      renderTables();
-    });
-
-    el("saveDayBtn").addEventListener("click", saveDay);
-
-    el("copyWaBtn").addEventListener("click", () => {
-      const text =
-        `*Khan Halal Meat & Poultry Trading*\n` +
-        `তারিখ: ${el("dateInput").value}\n` +
-        `মোট বিক্রি: ${el("sumSales").textContent}\n` +
-        `মোট লাভ: ${el("sumProfit").textContent}\n` +
-        `মোট খরচ: ${el("sumExp").textContent}\n` +
-        `দোকান জমা: ${(parseFloat(el("depositInput").value) || 0).toFixed(2)}\n` +
-        `হাতে ক্যাশ: ${el("sumCash").textContent}\n` +
-        `নোট: ${el("noteInput").value || "-"}`;
-      navigator.clipboard?.writeText(text);
-      showToast("WhatsApp রিপোর্ট কপি হয়েছে।");
-    });
-
-    el("csvBtn").addEventListener("click", () => {
-      const rows = [["Type", "Item/Category", "Qty", "BuyRate", "AvgSaleRate", "Amount", "Profit"]];
-      state.sales.forEach((s) => rows.push(["Sale", s.item, s.qty, s.buyRate.toFixed(2), s.avgRate.toFixed(2), s.total.toFixed(2), s.profit.toFixed(2)]));
-      state.expenses.forEach((e) => rows.push(["Expense", `${e.type} - ${e.desc}`, "", "", "", e.amount.toFixed(2), ""]));
-      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `khan-halal-${el("dateInput").value || "day"}.csv`;
-      a.click();
-    });
-
-    el("resetDayBtn").addEventListener("click", () => {
-      if (!confirm("আজকের হিসাব রিসেট করবেন?")) return;
-      state = { sales: [], expenses: [], deposit: 0, note: "", prevCash: parseFloat(el("prevCashInput").value) || 0 };
-      localStorage.removeItem(dayKey());
-      el("depositInput").value = 0;
-      el("noteInput").value = "";
-      renderTables();
-      showToast("দিন রিসেট করা হয়েছে।");
-    });
-
-    el("dateInput").value = new Date().toISOString().slice(0, 10);
-    renderItems();
-    initBuyRateDropdown();
-    recalcDraft();
-    loadDay();
-  </script>
-</body>
-</html>
+          <label for="profitOut">লাভ (মোট বিক্রি - কেনা খরচ)</label>
+          <input type="text" id="
