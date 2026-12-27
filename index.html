@@ -284,7 +284,7 @@
 
   <script>
     const DAY_PREFIX = "khan_halal_day_v3_";
-    const ITEMS_KEY = "khan_halal_items_v2";
+    const ITEMS_KEY = "khan_halal_items_v3";
     const BUY_RATES = [10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5];
     const DEFAULT_ITEMS = [
       { name: "Broiler Chicken", buyRate: 12 },
@@ -294,35 +294,59 @@
       { name: "Hard Chicken", buyRate: 13 }
     ];
 
+    function safeGet(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function loadItems() {
+      const parsed = safeGet(ITEMS_KEY, null);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+      return DEFAULT_ITEMS.slice();
+    }
+
     let items = loadItems();
     let state = { sales: [], expenses: [], notes: [], deposit: 0, prevCash: 653 };
     const el = (id) => document.getElementById(id);
 
-    function loadItems() {
-      try {
-        const raw = localStorage.getItem(ITEMS_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_ITEMS.slice();
-      } catch { return DEFAULT_ITEMS.slice(); }
+    function saveItems() {
+      try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch {}
     }
-    function saveItems() { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); }
 
     function renderItems(selectedName = null) {
       const sel = el("itemSelect");
+      if (!sel) return;
       const current = selectedName || sel.value || (items[0] && items[0].name);
-      sel.innerHTML = items.map((it) => `<option value="${it.name.replace(/"/g, "&quot;")}">${it.name}</option>`).join("");
-      if (current && items.some((it) => it.name === current)) sel.value = current;
+      sel.innerHTML = items.map((it) => {
+        const safe = String(it.name).replace(/"/g, "&quot;");
+        return `<option value="${safe}">${it.name}</option>`;
+      }).join("");
+      if (current && items.some((it) => it.name === current)) {
+        sel.value = current;
+      } else if (items[0]) {
+        sel.value = items[0].name;
+      }
     }
 
     function initBuyRateDropdown() {
-      el("buyRateSelect").innerHTML = BUY_RATES.map((r) => `<option value="${r}">${r.toFixed(1)}</option>`).join("");
-      el("buyRateSelect").value = "12";
+      const sel = el("buyRateSelect");
+      if (!sel) return;
+      sel.innerHTML = BUY_RATES.map((r) => `<option value="${r}">${r.toFixed(1)}</option>`).join("");
+      sel.value = "12";
     }
 
     function getActiveBuyRate() {
-      const custom = parseFloat(el("buyRateCustom").value);
-      if (!Number.isNaN(custom) && el("buyRateCustom").value.trim() !== "") return custom;
-      return parseFloat(el("buyRateSelect").value) || 0;
+      const customRaw = el("buyRateCustom").value.trim();
+      if (customRaw !== "") {
+        const custom = parseFloat(customRaw);
+        if (!Number.isNaN(custom)) return custom;
+      }
+      const selVal = parseFloat(el("buyRateSelect").value);
+      return Number.isNaN(selVal) ? 0 : selVal;
     }
 
     function showToast(msg) {
@@ -351,11 +375,16 @@
 
     function renderHistoryChips() {
       const activeDate = el("dateInput").value;
-      const keys = Object.keys(localStorage)
-        .filter((k) => k.startsWith(DAY_PREFIX))
-        .map((k) => k.replace(DAY_PREFIX, ""))
-        .sort()
-        .reverse();
+      let keys = [];
+      try {
+        keys = Object.keys(localStorage)
+          .filter((k) => k.startsWith(DAY_PREFIX))
+          .map((k) => k.replace(DAY_PREFIX, ""))
+          .sort()
+          .reverse();
+      } catch {
+        keys = [];
+      }
 
       if (!keys.length) {
         el("historyList").innerHTML = `<span style="font-size:12px;color:#6b7280;">No saved dates yet.</span>`;
@@ -429,18 +458,17 @@
     function persistCurrentDay(notify = true) {
       state.prevCash = parseFloat(el("prevCashInput").value) || 0;
       state.deposit = parseFloat(el("depositInput").value) || 0;
-      localStorage.setItem(dayKey(), JSON.stringify(state));
+      try { localStorage.setItem(dayKey(), JSON.stringify(state)); } catch {}
       renderHistoryChips();
       if (notify) showToast("Day records and notes saved.");
     }
 
     function loadDay() {
-      const raw = localStorage.getItem(dayKey());
-      if (raw) {
-        const parsed = JSON.parse(raw);
+      const parsed = safeGet(dayKey(), null);
+      if (parsed && typeof parsed === "object") {
         state = {
-          sales: parsed.sales || [],
-          expenses: parsed.expenses || [],
+          sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
           notes: Array.isArray(parsed.notes) ? parsed.notes : (parsed.note ? [{ category: "Note", text: parsed.note }] : []),
           deposit: parsed.deposit ?? 0,
           prevCash: parsed.prevCash ?? 653
@@ -465,4 +493,102 @@
         existing.buyRate = buyVal;
       }
       saveItems();
-      renderItems(name
+      renderItems(name);
+      el("newItemName").value = "";
+      el("newItemBuyRate").value = "";
+      showToast(`Added "${name}".`);
+    });
+
+    ["qtyInput", "buyRateSelect", "buyRateCustom", "sellRatePreset", "totalSaleInput"].forEach((id) => {
+      el(id).addEventListener("input", recalcDraft);
+      el(id).addEventListener("change", recalcDraft);
+    });
+
+    el("prevCashInput").addEventListener("input", () => { persistCurrentDay(false); renderAll(); });
+    el("depositInput").addEventListener("input", () => { persistCurrentDay(false); renderAll(); });
+    el("dateInput").addEventListener("change", loadDay);
+
+    el("addSaleBtn").addEventListener("click", () => {
+      const item = el("itemSelect").value;
+      const qty = parseFloat(el("qtyInput").value) || 0;
+      const total = parseFloat(el("totalSaleInput").value) || 0;
+      const buyRate = getActiveBuyRate();
+      if (qty <= 0 || total <= 0) return showToast("Enter valid quantity and total sale.");
+      const avgRate = total / qty;
+      const profit = total - (qty * buyRate);
+      state.sales.push({ item, qty, buyRate, avgRate, total, profit });
+      persistCurrentDay(false);
+      renderAll();
+    });
+
+    el("addExpBtn").addEventListener("click", () => {
+      const type = el("expType").value;
+      const desc = el("expDesc").value.trim();
+      const amount = parseFloat(el("expAmount").value) || 0;
+      if (amount <= 0) return showToast("Enter an expense amount.");
+      state.expenses.push({ type, desc, amount });
+      el("expDesc").value = "";
+      el("expAmount").value = "";
+      persistCurrentDay(false);
+      renderAll();
+    });
+
+    el("addNoteBtn").addEventListener("click", () => {
+      const category = el("noteCategory").value;
+      const text = el("noteInput").value.trim();
+      if (!text) return showToast("Enter a note.");
+      state.notes.push({ category, text });
+      el("noteInput").value = "";
+      persistCurrentDay(false);
+      renderAll();
+    });
+
+    el("saveDayBtn").addEventListener("click", () => persistCurrentDay(true));
+
+    el("copyWaBtn").addEventListener("click", () => {
+      const notesText = state.notes.length
+        ? state.notes.map((n) => `- [${n.category}] ${n.text}`).join("\n")
+        : "-";
+      const text =
+        `*Khan Halal Meat & Poultry Trading*\n` +
+        `Date: ${el("dateInput").value}\n` +
+        `Total Sales: ${el("sumSales").textContent}\n` +
+        `Total Profit: ${el("sumProfit").textContent}\n` +
+        `Total Expenses: ${el("sumExp").textContent}\n` +
+        `Shop Deposit: ${(parseFloat(el("depositInput").value) || 0).toFixed(2)}\n` +
+        `Cash on Hand: ${el("sumCash").textContent}\n` +
+        `Notes:\n${notesText}`;
+      navigator.clipboard?.writeText(text);
+      showToast("WhatsApp report copied.");
+    });
+
+    el("csvBtn").addEventListener("click", () => {
+      const rows = [["Type", "Category/Item", "Detail", "Qty", "Amount", "Profit"]];
+      state.sales.forEach((s) => rows.push(["Sale", s.item, `Buy:${s.buyRate.toFixed(2)} Avg:${s.avgRate.toFixed(2)}`, s.qty, s.total.toFixed(2), s.profit.toFixed(2)]));
+      state.expenses.forEach((e) => rows.push(["Expense", e.type, e.desc, "", e.amount.toFixed(2), ""]));
+      state.notes.forEach((n) => rows.push(["Note", n.category, n.text, "", "", ""]));
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `khan-halal-${el("dateInput").value || "day"}.csv`;
+      a.click();
+    });
+
+    el("resetDayBtn").addEventListener("click", () => {
+      if (!confirm("Reset sales, expenses, and notes for this date?")) return;
+      state = { sales: [], expenses: [], notes: [], deposit: 0, prevCash: parseFloat(el("prevCashInput").value) || 0 };
+      try { localStorage.removeItem(dayKey()); } catch {}
+      el("depositInput").value = 0;
+      renderAll();
+      showToast("Day reset.");
+    });
+
+    el("dateInput").value = new Date().toISOString().slice(0, 10);
+    renderItems();
+    initBuyRateDropdown();
+    recalcDraft();
+    loadDay();
+  </script>
+</body>
+</html>
