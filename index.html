@@ -77,13 +77,14 @@
       background: var(--ok-bg); color: var(--ok-text); font-size: 12px; display: none;
     }
     .sub-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .sync-badge { font-size: 11px; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 99px; margin-left: 8px; vertical-align: middle; }
     @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>Khan Halal Meat &amp; Poultry Trading</h1>
+      <h1>Khan Halal Meat &amp; Poultry Trading <span id="syncStatus" class="sync-badge">Connecting...</span></h1>
       <p>Direct List Sheet (No Dropdown — Edit Qty, Buy Rate, Total Sale &amp; Profit Inline)</p>
     </div>
 
@@ -101,7 +102,7 @@
             </div>
           </div>
           <div class="sub-box">
-            <label>Saved Dates</label>
+            <label>Saved Dates (Cloud + Local)</label>
             <div id="historyList" class="history-list"></div>
           </div>
         </div>
@@ -213,7 +214,26 @@
     </div>
   </div>
 
-  <script>
+  <!-- Firebase SDK (Module) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc, deleteDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // আপনার Khan Halal Firebase কনফিগারেশন
+    const firebaseConfig = {
+      apiKey: "AIzaSyB_xvQXZOXig3hzjX756QJVUL0GGz0RnzI",
+      authDomain: "khan-halal.firebaseapp.com",
+      projectId: "khan-halal",
+      storageBucket: "khan-halal.firebasestorage.app",
+      messagingSenderId: "119533683077",
+      appId: "1:119533683077:web:d7e2a38d9e445e044504ec",
+      measurementId: "G-XGX8TTXDHW"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const COLLECTION_NAME = "daily_accounts";
+
     const DAY_PREFIX = "khan_halal_sheet_v1_";
     const DEFAULT_ROWS = [
       { name: "Broiler Chicken", stock: 81, sold: 24, buy: 12, sale: 452 },
@@ -239,14 +259,22 @@
       deductions: [],
       notes: []
     };
+    let cloudDates = [];
 
-    function dayKey() { return DAY_PREFIX + (el("dateInput").value || "default"); }
+    function setSyncStatus(msg, ok = true) {
+      const b = el("syncStatus");
+      b.textContent = msg;
+      b.style.background = ok ? "rgba(34,197,94,0.35)" : "rgba(239,68,68,0.45)";
+    }
+
+    function currentDateId() { return el("dateInput").value || "default"; }
+    function dayKey() { return DAY_PREFIX + currentDateId(); }
 
     function showToast(msg) {
       const t = el("toast");
       t.textContent = msg;
       t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2000);
+      setTimeout(() => { t.style.display = "none"; }, 2200);
     }
 
     function escapeAttr(v) {
@@ -308,14 +336,26 @@
       return lines.join("\n");
     }
 
+    async function refreshCloudDates() {
+      try {
+        const snap = await getDocs(collection(db, COLLECTION_NAME));
+        cloudDates = snap.docs.map((d) => d.id);
+        setSyncStatus("Cloud Connected", true);
+      } catch (err) {
+        setSyncStatus("Offline / Local Only", false);
+      }
+      renderHistory();
+    }
+
     function renderHistory() {
       const active = el("dateInput").value;
-      let keys = [];
+      let localKeys = [];
       try {
-        keys = Object.keys(localStorage).filter((k) => k.startsWith(DAY_PREFIX)).map((k) => k.replace(DAY_PREFIX, "")).sort().reverse();
+        localKeys = Object.keys(localStorage).filter((k) => k.startsWith(DAY_PREFIX)).map((k) => k.replace(DAY_PREFIX, ""));
       } catch {}
-      el("historyList").innerHTML = keys.length
-        ? keys.map((d) => `<button type="button" class="history-chip ${d === active ? "active" : ""}" data-date="${escapeAttr(d)}">${escapeAttr(d)}</button>`).join("")
+      const merged = Array.from(new Set([...cloudDates, ...localKeys])).sort().reverse();
+      el("historyList").innerHTML = merged.length
+        ? merged.map((d) => `<button type="button" class="history-chip ${d === active ? "active" : ""}" data-date="${escapeAttr(d)}">${escapeAttr(d)}</button>`).join("")
         : `<span style="font-size:12px;color:#6b7280;">No saved dates yet.</span>`;
     }
 
@@ -366,15 +406,43 @@
       updatePreviewOnly();
     }
 
-    function persist(notify = true) {
+    async function persist(notify = true, saveToCloud = true) {
       state.prevCash = parseFloat(el("prevCashInput").value) || 0;
       try { localStorage.setItem(dayKey(), JSON.stringify(state)); } catch {}
+      if (saveToCloud) {
+        try {
+          await setDoc(doc(db, COLLECTION_NAME, currentDateId()), state);
+          if (!cloudDates.includes(currentDateId())) cloudDates.push(currentDateId());
+          setSyncStatus("Synced to Cloud", true);
+          if (notify) showToast("Day saved to Firebase Cloud!");
+        } catch (err) {
+          setSyncStatus("Saved Locally Only", false);
+          if (notify) showToast("Saved locally (Cloud error).");
+        }
+      } else if (notify) {
+        showToast("Day saved.");
+      }
       renderHistory();
-      if (notify) showToast("Day saved.");
     }
 
-    function loadDay() {
-      const saved = safeGet(dayKey(), null);
+    async function loadDay() {
+      const id = currentDateId();
+      let saved = null;
+      try {
+        const snap = await getDoc(doc(db, COLLECTION_NAME, id));
+        if (snap.exists()) {
+          saved = snap.data();
+          localStorage.setItem(dayKey(), JSON.stringify(saved));
+          setSyncStatus("Loaded from Cloud", true);
+        }
+      } catch (err) {
+        setSyncStatus("Offline / Local", false);
+      }
+
+      if (!saved) {
+        saved = safeGet(dayKey(), null);
+      }
+
       if (saved && typeof saved === "object") {
         state = {
           prevCash: saved.prevCash ?? 354,
@@ -411,7 +479,7 @@
         profCell.textContent = profit.toFixed(2);
         profCell.className = `num ${profit < 0 ? "neg" : "pos"}`;
       }
-      persist(false);
+      persist(false, false); // দ্রুত টাইপের জন্য আগে লোকালে সেভ হবে, "Save Day" বাটনে ক্লিক করলে ক্লাউডে যাবে
       updatePreviewOnly();
     });
 
@@ -419,7 +487,7 @@
       const btn = e.target.closest("[data-del-row]");
       if (!btn) return;
       state.rows.splice(Number(btn.dataset.delRow), 1);
-      persist(false);
+      persist(false, false);
       renderAll();
     });
 
@@ -430,7 +498,7 @@
       state.rows.push({ name, stock: 0, sold: 0, buy, sale: 0 });
       el("newRowName").value = "";
       el("newRowBuy").value = "";
-      persist(false);
+      persist(false, false);
       renderAll();
       showToast("Row added.");
     });
@@ -439,7 +507,7 @@
       const btn = e.target.closest("[data-del-exp]");
       if (!btn) return;
       state.expenses.splice(Number(btn.dataset.delExp), 1);
-      persist(false);
+      persist(false, false);
       renderAll();
     });
 
@@ -447,7 +515,7 @@
       const btn = e.target.closest("[data-del-ded]");
       if (!btn) return;
       state.deductions.splice(Number(btn.dataset.delDed), 1);
-      persist(false);
+      persist(false, false);
       renderAll();
     });
 
@@ -455,7 +523,7 @@
       const btn = e.target.closest("[data-del-note]");
       if (!btn) return;
       state.notes.splice(Number(btn.dataset.delNote), 1);
-      persist(false);
+      persist(false, false);
       renderAll();
     });
 
@@ -474,7 +542,7 @@
       state.expenses.push({ bucket, desc, amount });
       el("expDesc").value = "";
       el("expAmount").value = "";
-      persist(false);
+      persist(false, false);
       renderAll();
     });
 
@@ -485,7 +553,7 @@
       state.deductions.push({ label, amount });
       el("dedLabel").value = "";
       el("dedAmount").value = "";
-      persist(false);
+      persist(false, false);
       renderAll();
     });
 
@@ -494,13 +562,13 @@
       if (!text) return showToast("Enter a note.");
       state.notes.push(text);
       el("noteText").value = "";
-      persist(false);
+      persist(false, false);
       renderAll();
     });
 
-    el("prevCashInput").addEventListener("input", () => { persist(false); updatePreviewOnly(); });
+    el("prevCashInput").addEventListener("input", () => { persist(false, false); updatePreviewOnly(); });
     el("dateInput").addEventListener("change", loadDay);
-    el("saveDayBtn").addEventListener("click", () => persist(true));
+    el("saveDayBtn").addEventListener("click", () => persist(true, true));
 
     el("copyNoteBtn").addEventListener("click", () => {
       navigator.clipboard?.writeText(buildNoteText());
@@ -520,7 +588,7 @@
       a.click();
     });
 
-    el("resetDayBtn").addEventListener("click", () => {
+    el("resetDayBtn").addEventListener("click", async () => {
       if (!confirm("Reset this day's sheet?")) return;
       state = {
         prevCash: parseFloat(el("prevCashInput").value) || 0,
@@ -530,12 +598,15 @@
         notes: []
       };
       try { localStorage.removeItem(dayKey()); } catch {}
+      try { await deleteDoc(doc(db, COLLECTION_NAME, currentDateId())); } catch {}
+      cloudDates = cloudDates.filter((d) => d !== currentDateId());
       renderAll();
-      showToast("Day reset.");
+      showToast("Day reset (Local & Cloud).");
     });
 
     el("dateInput").value = "2026-12-26";
     loadDay();
+    refreshCloudDates();
   </script>
 </body>
 </html>
